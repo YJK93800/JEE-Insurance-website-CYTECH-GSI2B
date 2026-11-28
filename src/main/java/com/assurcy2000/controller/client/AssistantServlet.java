@@ -31,7 +31,15 @@ public class AssistantServlet extends BaseServlet {
     private static final String LAST_CALL = "assistantLastCall";
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    private final AssistantService assistant = new AssistantService(new GeminiAiClient());
+    /** Client Gemini partagé par tous les messages, fermé dans destroy(). */
+    private final GeminiAiClient gemini = new GeminiAiClient();
+    private final AssistantService assistant = new AssistantService(gemini);
+
+    /** Appelé par Tomcat à l'arrêt ou au redéploiement : libère le client Gemini. */
+    @Override
+    public void destroy() {
+        gemini.close();
+    }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {

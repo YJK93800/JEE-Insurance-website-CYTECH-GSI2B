@@ -11,34 +11,63 @@ import com.google.genai.gaos.models.interactions.TextContent;
 import com.google.genai.gaos.models.interactions.ThinkingLevel;
 import com.google.genai.gaos.models.operations.CreateInteractionRequestBody;
 
+import com.assurcy2000.util.AppConfig;
+
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
-import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+/**
+ * Implémentation de {@link AiClient} qui s'appuie sur l'API Gemini de Google
+ * (SDK {@code com.google.genai}, API « Interactions »).
+ * <p>
+ * <b>Configuration</b> — lue par {@link AppConfig} (variable d'environnement, sinon
+ * {@code db.properties} / {@code config.properties}) :
+ * <ul>
+ *   <li>{@code GEMINI_API_KEY} / {@code gemini.api.key} : clé d'API (obligatoire) ;</li>
+ *   <li>{@code GEMINI_MODEL} / {@code gemini.model} : modèle à utiliser
+ *       (facultatif, {@value #DEFAULT_MODEL} par défaut).</li>
+ * </ul>
+ * <p>
+ * Le client Gemini est créé au premier message puis réutilisé pour les suivants ;
+ * {@link #close()} le ferme à l'arrêt de l'application (AssistantServlet.destroy).
+ * Chaque appel envoie le prompt système et la conversation sous forme de transcript
+ * texte, puis attend la réponse au plus {@value #TIMEOUT_SECONDS} secondes.
+ *
+ * @see AiClient
+ */
+public class GeminiAiClient implements AiClient, AutoCloseable {
 
-public class GeminiAiClient implements AiClient {
-
+    /** Modèle utilisé lorsqu'aucun modèle n'est configuré. */
     private static final String DEFAULT_MODEL = "gemini-3.1-flash-lite";
     /** Durée max d'un appel à Gemini ; au-delà, la servlet renvoie une erreur propre. */
     private static final long TIMEOUT_SECONDS = 25;
-    private static final Properties CONFIG = loadConfig();
 
+    /** Client Gemini partagé par tous les appels ; créé au premier message (voir client()). */
+    private Client client;
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * L'historique et la question sont fusionnés en un seul texte (voir
+     * {@link #transcript(List, String)}) ; le modèle est appelé avec un niveau
+     * de réflexion « low » pour limiter la latence. L'appel est exécuté de
+     * façon asynchrone afin de pouvoir lui imposer un délai maximal.
+     *
+     * @throws NotConfiguredException si aucune clé d'API Gemini n'est définie
+     * @throws IOException            si Gemini ne répond pas dans les
+     *                                {@value #TIMEOUT_SECONDS} secondes, si l'appel
+     *                                échoue ou si la réponse ne contient aucun texte
+     */
     @Override
     public String complete(String systemPrompt, List<Turn> history, String question) throws IOException {
-        String apiKey = setting("GEMINI_API_KEY", "gemini.api.key");
-        if (apiKey == null) {
-            throw new NotConfiguredException("Clé Gemini absente : définir GEMINI_API_KEY (variable d'environnement) ou gemini.api.key dans db.properties.");
-        }
-        String model = setting("GEMINI_MODEL", "gemini.model");
-
-        try (Client client = Client.builder().apiKey(apiKey).build()) {
+        Client client = client();
+        try {
             CreateModelInteraction params = CreateModelInteraction.builder()
-                    .model(Model.of(model != null ? model : DEFAULT_MODEL))
+                    .model(Model.of(AppConfig.geminiModel().orElse(DEFAULT_MODEL)))
                     .systemInstruction(systemPrompt)
                     .input(InteractionsInput.of(transcript(history, question)))
                     .generationConfig(GenerationConfig.builder()
@@ -46,6 +75,7 @@ public class GeminiAiClient implements AiClient {
                             .build())
                     .build();
 
+            // Appel exécuté dans un autre thread pour pouvoir l'interrompre après TIMEOUT_SECONDS.
             Interaction interaction = CompletableFuture
                     .supplyAsync(() -> {
                         try {
@@ -68,6 +98,16 @@ public class GeminiAiClient implements AiClient {
         }
     }
 
+    /**
+     * Extrait le texte de la réponse du modèle.
+     * <p>
+     * Concatène les contenus textuels de toutes les étapes de sortie du modèle
+     * ({@link ModelOutputStep}) ; si aucune n'en contient, se rabat sur
+     * {@code outputText} de l'interaction.
+     *
+     * @param interaction interaction renvoyée par l'API Gemini
+     * @return le texte de la réponse, ou une chaîne vide s'il n'y en a pas
+     */
     private static String extractText(Interaction interaction) {
         StringBuilder sb = new StringBuilder();
         for (var step : interaction.steps().orElse(List.of())) {
@@ -80,6 +120,18 @@ public class GeminiAiClient implements AiClient {
         return sb.length() > 0 ? sb.toString() : interaction.outputText().orElse("");
     }
 
+    /**
+     * Construit le texte envoyé au modèle à partir de l'historique et de la
+     * nouvelle question.
+     * <p>
+     * Chaque tour est préfixé par « Client : » (rôle {@code "user"}) ou
+     * « Assistant : » (tout autre rôle), puis la question est ajoutée à la fin
+     * sous l'intitulé « Nouvelle question du client ».
+     *
+     * @param history  tours précédents, du plus ancien au plus récent (peut être vide)
+     * @param question nouvelle question du client
+     * @return le transcript complet à transmettre au modèle
+     */
     private static String transcript(List<Turn> history, String question) {
         StringBuilder sb = new StringBuilder();
         if (!history.isEmpty()) {
@@ -93,23 +145,30 @@ public class GeminiAiClient implements AiClient {
         return sb.append("Nouvelle question du client : ").append(question).toString();
     }
 
-    private static String setting(String envVar, String propertyKey) {
-        for (String name : new String[] {envVar, envVar.toLowerCase()}) {
-            String env = System.getenv(name);
-            if (env != null && !env.isBlank()) return env.trim();
+    /**
+     * Client Gemini, créé une seule fois au premier appel (la clé ne change pas pendant que l'application tourne).
+     *
+     * @throws NotConfiguredException si aucune clé d'API Gemini n'est définie
+     */
+    private synchronized Client client() {
+        if (client == null) {
+            String apiKey = AppConfig.geminiApiKey().orElseThrow(() -> new NotConfiguredException(
+                    "Clé Gemini absente : définir GEMINI_API_KEY (variable d'environnement) ou gemini.api.key dans db.properties."));
+            client = Client.builder().apiKey(apiKey).build();
         }
-        String value = CONFIG.getProperty(propertyKey);
-        return value == null || value.isBlank() ? null : value.trim();
+        return client;
     }
 
-    private static Properties loadConfig() {
-        Properties p = new Properties();
-        for (String file : new String[] {"db.properties", "config.properties"}) {
-            try (InputStream in = GeminiAiClient.class.getClassLoader().getResourceAsStream(file)) {
-                if (in != null) p.load(in);
-            } catch (IOException e) {
+    /** Ferme le client Gemini s'il a été créé (appelé à l'arrêt de l'application). */
+    @Override
+    public synchronized void close() {
+        if (client != null) {
+            try {
+                client.close();
+            } catch (Exception ignored) {
+                // arrêt de l'application : rien d'autre à faire
             }
+            client = null;
         }
-        return p;
     }
 }

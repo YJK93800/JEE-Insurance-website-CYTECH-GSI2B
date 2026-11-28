@@ -7,7 +7,7 @@
 
         <!-- ===== Connexion à la base (MySQL) ===== -->
         <property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
-        <!-- URL, utilisateur et mot de passe : dans db.properties, lus par DbConfig
+        <!-- URL, utilisateur et mot de passe : dans db.properties, lus par AppConfig
              et ajoutés dans HibernateUtil. Rien de secret dans ce fichier. -->
 
         <!-- Hibernate 6+ détecte le dialecte tout seul : pas besoin de hibernate.dialect -->

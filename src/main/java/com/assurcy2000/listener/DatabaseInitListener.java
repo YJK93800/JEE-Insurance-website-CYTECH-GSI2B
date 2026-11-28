@@ -1,6 +1,6 @@
 package com.assurcy2000.listener;
 
-import com.assurcy2000.util.DbConfig;
+import com.assurcy2000.util.AppConfig;
 import com.assurcy2000.persistence.HibernateUtil;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
@@ -18,7 +18,7 @@ public class DatabaseInitListener implements ServletContextListener {
     public void contextInitialized(ServletContextEvent sce) {
         // Flyway met le schéma à jour
         Flyway.configure()
-                .dataSource(DbConfig.url(), DbConfig.user(), DbConfig.password())
+                .dataSource(AppConfig.dbUrl(), AppConfig.dbUser(), AppConfig.dbPassword())
                 .locations("classpath:db/migrations")
                 .load()
                 .migrate();

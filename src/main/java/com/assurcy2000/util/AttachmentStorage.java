@@ -44,7 +44,7 @@ public class AttachmentStorage {
 
     private final Path root;
 
-    public AttachmentStorage() { this(DbConfig.uploadsDir()); }
+    public AttachmentStorage() { this(AppConfig.uploadsDir()); }
 
     public AttachmentStorage(Path root) { this.root = root.toAbsolutePath().normalize(); }
 
