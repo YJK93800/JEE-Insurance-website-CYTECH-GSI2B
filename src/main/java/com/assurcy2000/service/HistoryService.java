@@ -66,12 +66,12 @@ public class HistoryService {
             List<HistoryEntry> entries = new ArrayList<>();
             for (Claim c : claimDao.findByClient(actor.id())) {
                 entries.add(new HistoryEntry(day(c.getDeclaredAt(), c.getClaimDate()), "Déclaration de sinistre",
-                        c.getNumber(), "/client/claims?id=" + c.getId(), c.getStatus().name()));
+                        c.getNumber(), "/client/claims?id=" + c.getId(), c.getStatus().name(), c.getStatus().getLabel()));
             }
             for (Contract c : contractDao.findByClient(actor.id())) {
                 String type = c.getPreviousContract() != null ? "Renouvellement de contrat" : "Souscription de contrat";
                 entries.add(new HistoryEntry(day(c.getCreatedAt(), c.getStartDate()), type,
-                        c.getNumber(), "/client/contracts?id=" + c.getId(), c.getStatus().name()));
+                        c.getNumber(), "/client/contracts?id=" + c.getId(), c.getStatus().name(), c.getStatus().getLabel()));
             }
             entries.sort(Comparator.comparing(HistoryEntry::date, Comparator.reverseOrder())
                     .thenComparing(HistoryEntry::reference, Comparator.reverseOrder()));

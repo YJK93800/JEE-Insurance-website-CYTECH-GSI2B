@@ -50,7 +50,7 @@
                           <c:otherwise><c:out value="${d.reference}" /></c:otherwise>
                         </c:choose>
                       </td>
-                      <td><c:if test="${not empty d.status}"><ui:status value="${d.status}" /></c:if></td>
+                      <td><c:if test="${not empty d.status}"><ui:status value="${d.status}" label="${d.statusLabel}" /></c:if></td>
                     </tr>
                   </c:forEach>
                 </tbody>
