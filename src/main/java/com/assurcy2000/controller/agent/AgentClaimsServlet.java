@@ -33,7 +33,9 @@ public class AgentClaimsServlet extends BaseServlet {
         } else if (req.getParameter("id") != null) {
             showDetail(req, resp, user, idParam(req, "id"));
         } else {
-            req.setAttribute("claims", claimService.listFor(user));
+            ClaimStatus status = RequestParams.optionalEnum(req, "status", ClaimStatus.class); // null = « Tous »
+            req.setAttribute("result", claimService.search(user, RequestParams.get(req, "q"), status));
+            req.setAttribute("statuses", ClaimStatus.values());
             render(req, resp, Views.AGENT_CLAIMS);
         }
     }

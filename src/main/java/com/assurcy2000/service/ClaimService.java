@@ -6,6 +6,7 @@ import com.assurcy2000.dao.ClaimDao;
 import com.assurcy2000.dao.ClaimHistoryDao;
 import com.assurcy2000.dao.ContractDao;
 import com.assurcy2000.dao.UserDao;
+import com.assurcy2000.dto.ClaimSearchResult;
 import com.assurcy2000.dto.request.DeclareClaimRequest;
 import com.assurcy2000.dto.request.UploadedFile;
 import com.assurcy2000.model.Claim;
@@ -13,6 +14,7 @@ import com.assurcy2000.model.ClaimAttachment;
 import com.assurcy2000.model.ClaimComment;
 import com.assurcy2000.model.ClaimHistory;
 import com.assurcy2000.model.Contract;
+import com.assurcy2000.model.User;
 import com.assurcy2000.model.enums.ClaimStatus;
 import com.assurcy2000.model.enums.ContractStatus;
 import com.assurcy2000.persistence.HibernateTransactionRunner;
@@ -28,8 +30,10 @@ import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static com.assurcy2000.security.Permission.*;
@@ -70,6 +74,37 @@ public class ClaimService {
     public List<Claim> listFor(SessionUser actor) {
         if (Policy.readsAll(actor, CLAIM_READ_ALL, CLAIM_READ_OWN)) return tx.inTransaction(claimDao::findAll);
         return tx.inTransaction(() -> claimDao.findByClient(actor.id()));
+    }
+
+    /**
+     * Liste de l'agent / l'admin : recherche par mot-clé (numéro du sinistre ou du contrat, prénom ou nom
+     * du client, sans tenir compte de la casse), puis filtre par statut (null = tous).
+     * Les compteurs par statut portent sur la recherche seule, pour les onglets.
+     */
+    public ClaimSearchResult search(SessionUser actor, String keyword, ClaimStatus status) {
+        String q = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+        List<Claim> matches = listFor(actor).stream()
+                .filter(c -> q.isEmpty() || matchesKeyword(c, q))
+                .toList();
+
+        Map<ClaimStatus, Long> counts = new EnumMap<>(ClaimStatus.class);
+        for (ClaimStatus s : ClaimStatus.values()) counts.put(s, 0L);
+        for (Claim c : matches) counts.merge(c.getStatus(), 1L, Long::sum);
+
+        List<Claim> shown = status == null ? matches
+                : matches.stream().filter(c -> c.getStatus() == status).toList();
+        return new ClaimSearchResult(shown, status, matches.size(), counts);
+    }
+
+    private static boolean matchesKeyword(Claim c, String q) {
+        User client = c.getContract().getClient();
+        return contains(c.getNumber(), q)
+                || contains(c.getContract().getNumber(), q)
+                || contains(client.getFirstName() + " " + client.getLastName(), q);
+    }
+
+    private static boolean contains(String value, String q) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(q);
     }
 
     public Claim get(SessionUser actor, Long id) {
