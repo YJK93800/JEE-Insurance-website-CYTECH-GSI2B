@@ -48,12 +48,6 @@ public class ContractService {
                 new PaymentSchedule(new PaymentDao()), new HibernateTransactionRunner());
     }
 
-    /** Pour les tests qui n'utilisent que les contrats (lecture, suspension : pas d'échéancier). */
-    public ContractService(ContractDao contractDao, TransactionRunner tx) {
-        this(contractDao, new UserDao(), new InsuranceTypeDao(), new GuaranteeDao(),
-                new PaymentSchedule(new PaymentDao()), tx);
-    }
-
     public ContractService(ContractDao contractDao, UserDao userDao, InsuranceTypeDao insuranceTypeDao,
                            GuaranteeDao guaranteeDao, PaymentSchedule schedule, TransactionRunner tx) {
         this.contractDao = contractDao;
