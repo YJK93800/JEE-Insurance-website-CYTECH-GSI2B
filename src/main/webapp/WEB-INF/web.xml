@@ -6,6 +6,16 @@
 
     <display-name>AssurCY2000</display-name>
 
+    <!-- Listeners appelés dans cet ordre au démarrage (ordre inverse à l'arrêt) :
+         la base (Flyway + Hibernate) doit être prête avant la tâche d'expiration des contrats.
+         Pas de @WebListener sur ces classes : Tomcat ne garantit pas l'ordre des listeners annotés. -->
+    <listener>
+        <listener-class>com.assurcy2000.listener.DatabaseInitListener</listener-class>
+    </listener>
+    <listener>
+        <listener-class>com.assurcy2000.listener.ContractExpirationListener</listener-class>
+    </listener>
+
     <!-- Les filtres s'exécutent dans l'ORDRE des <filter-mapping> : CSRF → connexion → rôle -->
     <filter>
         <filter-name>CsrfFilter</filter-name>
