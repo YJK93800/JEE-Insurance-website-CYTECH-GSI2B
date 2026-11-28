@@ -8,7 +8,6 @@ import com.assurcy2000.dao.UserDao;
 import com.assurcy2000.dto.request.CreateContractRequest;
 import com.assurcy2000.model.Guarantee;
 import com.assurcy2000.model.InsuranceType;
-import com.assurcy2000.model.Role;
 import com.assurcy2000.model.User;
 import com.assurcy2000.dto.request.ContractSearchRequest;
 import com.assurcy2000.model.Contract;
@@ -126,7 +125,7 @@ public class ContractService {
 
     private User findClient(Long clientId) {
         return userDao.findById(clientId)
-                .filter(u -> Role.CLIENT.equals(u.getRole().getName()))
+                .filter(User::isClient)
                 .orElseThrow(() -> new ValidationException(Map.of("clientId", "Client introuvable.")));
     }
 

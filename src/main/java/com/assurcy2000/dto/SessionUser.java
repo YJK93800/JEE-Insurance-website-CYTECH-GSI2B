@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * Ce qu'on garde en session après la connexion (attribut "currentUser", voir UserSession.USER).
  * Pas l'entité User : elle contient le hash du mot de passe et elle est liée à Hibernate.
- * Dans les JSP : ${sessionScope.currentUser.firstName}, .lastName, .role
+ * Dans les JSP : ${sessionScope.currentUser.firstName}, .lastName, .role, .client / .agent / .admin
  */
 public record SessionUser(Long id, String firstName, String lastName, String email, String role)
         implements Serializable {
@@ -18,7 +18,10 @@ public record SessionUser(Long id, String firstName, String lastName, String ema
                 u.getEmail(), u.getRole().getName());
     }
 
-    public boolean is(String roleName) { return role.equals(roleName); }
+    /** Rôle de l'utilisateur, lisibles dans les JSP : ${currentUser.client}, ${currentUser.agent}, ${currentUser.admin}. */
+    public boolean isClient() { return Role.CLIENT.equals(role); }
+    public boolean isAgent() { return Role.AGENT.equals(role); }
+    public boolean isAdmin() { return Role.ADMIN.equals(role); }
 
     /** Page d'accueil de l'espace correspondant au rôle (même logique que index.jsp). */
     public String homePath() {

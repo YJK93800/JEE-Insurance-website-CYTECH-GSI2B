@@ -78,7 +78,7 @@
                 <button type="submit" class="btn btn-sm">Enregistrer</button>
               </form>
             </details>
-            <c:if test="${sessionScope.currentUser.role == 'AGENT'}">
+            <c:if test="${sessionScope.currentUser.agent}">
               <a class="btn btn-primary btn-sm" href="${ctx}/agent/contracts/edit?clientId=${selection.id}">+ Nouveau contrat pour ce client</a>
             </c:if>
             <div class="stack">

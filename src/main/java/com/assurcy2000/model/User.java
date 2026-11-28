@@ -90,6 +90,9 @@ public class User {
     public LocalDateTime getCreatedAt() { return createdAt; }
 
     public Role getRole() { return role; }
+
+    /** Le compte est-il un client (et pas un agent ou un admin) ? */
+    public boolean isClient() { return role != null && Role.CLIENT.equals(role.getName()); }
     public void setRole(Role role) { this.role = role; }
 
     @Override

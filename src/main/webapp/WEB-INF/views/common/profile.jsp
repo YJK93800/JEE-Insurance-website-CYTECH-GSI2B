@@ -8,7 +8,7 @@
      Après une erreur, les valeurs ressaisies sont réaffichées via param.xxx, sinon celles de "user".
      Prénom et nom : lecture seule, corrigés par un agent / admin. --%>
 <c:set var="title" value="Mon profil" />
-<c:set var="role" value="${sessionScope.currentUser.role}" />
+<c:set var="me" value="${sessionScope.currentUser}" />
 <!DOCTYPE html>
 <html lang="fr">
 <head><%@ include file="/WEB-INF/views/common/head.jspf" %></head>
@@ -20,8 +20,8 @@
       <header class="page-head"><div class="stack-sm">
         <span class="eyebrow">
           <c:choose>
-            <c:when test="${role == 'ADMIN'}">Administration</c:when>
-            <c:when test="${role == 'AGENT'}">Espace agent</c:when>
+            <c:when test="${me.admin}">Administration</c:when>
+            <c:when test="${me.agent}">Espace agent</c:when>
             <c:otherwise>Espace client</c:otherwise>
           </c:choose>
         </span>
@@ -44,7 +44,7 @@
             </label>
           </div>
           <p class="field-help">
-            Pour corriger votre nom ou prénom, contactez ${role == 'CLIENT' ? 'votre agent' : 'un administrateur'}.
+            Pour corriger votre nom ou prénom, contactez ${me.client ? 'votre agent' : 'un administrateur'}.
           </p>
           <ui:field name="email" label="Adresse e-mail" type="email" required="true" value="${not empty param.email ? param.email : user.email}" extra="maxlength='150' autocomplete='email'" />
           <div class="grid-2">

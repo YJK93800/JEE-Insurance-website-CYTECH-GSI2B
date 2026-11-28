@@ -54,7 +54,7 @@ public class UserService {
             User user = findOrThrow(id);
             if (actor.id().equals(id)) return user;
             if (Policy.can(actor, USER_MANAGE)) return user;
-            if (Policy.can(actor, CLIENT_READ) && Role.CLIENT.equals(user.getRole().getName())) return user;
+            if (Policy.can(actor, CLIENT_READ) && user.isClient()) return user;
             throw new NotFoundException("Utilisateur introuvable.");
         });
     }
@@ -136,7 +136,7 @@ public class UserService {
         forbidSelf(actor, userId);
         return tx.inTransaction(() -> {
             User user = findOrThrow(userId);
-            boolean allowed = Policy.can(actor, USER_MANAGE) || Role.CLIENT.equals(user.getRole().getName());
+            boolean allowed = Policy.can(actor, USER_MANAGE) || user.isClient();
             if (!allowed) throw new NotFoundException("Utilisateur introuvable.");
             user.setFirstName(firstName);
             user.setLastName(lastName);

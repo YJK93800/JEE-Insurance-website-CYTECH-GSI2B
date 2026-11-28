@@ -5,7 +5,7 @@
      Attributs : contract  Contract (client, insuranceType, agent, guarantees, previousContract chargés)
                  renewal   Contract issu du renouvellement de celui-ci, ou null --%>
 <c:set var="title" value="Contrat ${contract.number}" />
-<c:set var="isAgent" value="${sessionScope.currentUser.role == 'AGENT'}" />
+<c:set var="isAgent" value="${sessionScope.currentUser.agent}" />
 <c:set var="base" value="${isAgent ? '/agent/contracts' : '/admin/contracts'}" />
 <c:set var="s" value="${contract.status}" />
 <!DOCTYPE html>

@@ -6,7 +6,6 @@ import com.assurcy2000.dao.UserDao;
 import com.assurcy2000.dto.ClientDetail;
 import com.assurcy2000.dto.ClientSummary;
 import com.assurcy2000.dto.SessionUser;
-import com.assurcy2000.model.Role;
 import com.assurcy2000.model.User;
 import com.assurcy2000.persistence.HibernateTransactionRunner;
 import com.assurcy2000.persistence.TransactionRunner;
@@ -58,7 +57,7 @@ public class ClientService {
         Policy.require(actor, CLAIM_READ_ALL);
         return tx.inTransaction(() -> {
             User client = userDao.findById(clientId)
-                    .filter(u -> Role.CLIENT.equals(u.getRole().getName()))
+                    .filter(User::isClient)
                     .orElseThrow(() -> new NotFoundException("Client introuvable."));
             return new ClientDetail(client, contractDao.findByClient(clientId), claimDao.findByClient(clientId));
         });
