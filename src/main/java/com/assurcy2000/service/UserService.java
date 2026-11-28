@@ -125,12 +125,12 @@ public class UserService {
 
     /**
      * Correction du prénom et du nom d'un autre utilisateur (le profil ne permet pas de changer les siens).
-     * Admin : tout le monde. Agent : les clients seulement ; un autre agent ou un admin donne « introuvable »,
-     * comme getById. Client : interdit.
+     * Admin (USER_MANAGE) : tout le monde. Agent (CLIENT_UPDATE) : les clients seulement ; un autre agent
+     * ou un admin donne « introuvable », comme getById. Client : interdit.
      * Les valeurs ont déjà été vérifiées et nettoyées par la servlet (classe Validation).
      */
     public User updateName(SessionUser actor, Long userId, String firstName, String lastName) {
-        if (!Policy.can(actor, USER_MANAGE) && !Policy.can(actor, CLIENT_READ)) {
+        if (!Policy.can(actor, USER_MANAGE) && !Policy.can(actor, CLIENT_UPDATE)) {
             throw new ForbiddenException();
         }
         forbidSelf(actor, userId);
