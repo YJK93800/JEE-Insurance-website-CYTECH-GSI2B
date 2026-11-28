@@ -5,8 +5,8 @@
 ### Prérequis
 
 - Docker (avec Docker Compose) 
-- JDK >= 17
-- Tomcat >= 10.1
+- JDK 21 (version cible du `pom.xml`)
+- Tomcat 11 (Jakarta EE 11 : les JSP lisent directement les records Java, ce que Tomcat 10.1 ne sait pas faire)
 - IntelliJ
 
 1. **Configurer les mots de passe** (une seule fois) :
@@ -25,7 +25,7 @@
 
 3. **Lancer Tomcat** depuis IntelliJ (la base doit être "healthy" avant).
 
-4. Ouvrir http://localhost:8080/projet-jee
+4. Ouvrir http://localhost:8080/AssurCY2000
 
 5. **Configurer l'assistant IA** (facultatif, une seule fois) : créer une clé Gemini sur
    https://aistudio.google.com/apikey, puis au choix :
