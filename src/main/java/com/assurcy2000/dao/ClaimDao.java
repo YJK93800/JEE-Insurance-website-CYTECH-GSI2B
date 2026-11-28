@@ -27,12 +27,6 @@ public class ClaimDao extends BaseDao<Claim, Long> {
                 .getResultList());
     }
 
-    public Optional<Claim> findByNumber(String number) {
-        return query(s -> s.createQuery(SELECT + " where s.number = :number", Claim.class)
-                .setParameter("number", number)
-                .uniqueResultOptional());
-    }
-
     /** Plus grand numéro commençant par le préfixe (ex. "SIN-2026-"), vide s'il n'y en a pas encore. */
     public Optional<String> findMaxNumberWithPrefix(String prefix) {
         return query(s -> Optional.ofNullable(s.createQuery(
@@ -41,30 +35,17 @@ public class ClaimDao extends BaseDao<Claim, Long> {
                 .getSingleResult()));
     }
 
+    /** Nombre de sinistres d'un client, sans les charger. */
+    public long countByClient(Long clientId) {
+        return query(s -> s.createQuery(
+                "select count(s) from Claim s where s.contract.client.id = :clientId", Long.class)
+                .setParameter("clientId", clientId)
+                .getSingleResult());
+    }
+
     public List<Claim> findByClient(Long clientId) {
         return query(s -> s.createQuery(SELECT + " where cl.id = :clientId order by s.declaredAt desc", Claim.class)
                 .setParameter("clientId", clientId)
-                .getResultList());
-    }
-
-    public Optional<Claim> findLastByClient(Long clientId) {
-        return query(s -> s.createQuery(SELECT + " where cl.id = :clientId order by s.declaredAt desc, s.id desc", Claim.class)
-                .setParameter("clientId", clientId)
-                .setMaxResults(1)
-                .getResultList()
-                .stream()
-                .findFirst());
-    }
-
-    public List<Claim> findByContract(Long contractId) {
-        return query(s -> s.createQuery(SELECT + " where c.id = :contractId order by s.declaredAt desc", Claim.class)
-                .setParameter("contractId", contractId)
-                .getResultList());
-    }
-
-    public List<Claim> findByStatus(ClaimStatus status) {
-        return query(s -> s.createQuery(SELECT + " where s.status = :status order by s.declaredAt", Claim.class)
-                .setParameter("status", status)
                 .getResultList());
     }
 

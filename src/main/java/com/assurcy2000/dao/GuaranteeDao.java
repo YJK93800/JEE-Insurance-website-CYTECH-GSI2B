@@ -37,14 +37,6 @@ public class GuaranteeDao extends BaseDao<Guarantee, Long> {
                 .getResultList());
     }
 
-    public List<Guarantee> findByContract(Long contractId) {
-        return query(s -> s.createQuery(
-                "select g from Contract c join c.guarantees g where c.id = :id order by g.name",
-                Guarantee.class)
-                .setParameter("id", contractId)
-                .getResultList());
-    }
-
     public boolean isUsedInContract(Long guaranteeId) {
         return query(s -> s.createQuery(
                 "select count(c) from Contract c join c.guarantees g where g.id = :id", Long.class)

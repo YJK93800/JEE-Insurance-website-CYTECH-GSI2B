@@ -8,8 +8,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -78,25 +76,6 @@ public abstract class BaseDao<T, ID extends Serializable> {
         });
     }
 
-    /**
-     * Ajoute (add = true) ou retire un élément d'une collection many-to-many de l'entité,
-     * ex. les garanties d'un contrat. Les deux objets sont chargés dans la transaction en cours ;
-     * Hibernate écrit le changement dans la table de liaison à la validation.
-     */
-    protected <O> void changeLink(ID ownerId, Class<O> otherType, Object otherId,
-                                  Function<T, Set<O>> collection, boolean add) {
-        execute(s -> {
-            T owner = s.find(entityClass, ownerId);
-            O other = s.find(otherType, otherId);
-            if (owner == null || other == null) {
-                throw new IllegalArgumentException(entityClass.getSimpleName() + " " + ownerId + " ou "
-                        + otherType.getSimpleName() + " " + otherId + " introuvable");
-            }
-            if (add) collection.apply(owner).add(other);
-            else collection.apply(owner).remove(other);
-        });
-    }
-
     /** Session de la transaction en cours (celle ouverte par le service). */
     protected Session session() {
         return HibernateUtil.getSessionFactory().getCurrentSession();
@@ -105,10 +84,5 @@ public abstract class BaseDao<T, ID extends Serializable> {
     /** Raccourci pour les requêtes des sous-classes. */
     protected <R> R query(Function<Session, R> work) {
         return work.apply(session());
-    }
-
-    /** Raccourci pour les modifications des sous-classes. */
-    protected void execute(Consumer<Session> work) {
-        work.accept(session());
     }
 }

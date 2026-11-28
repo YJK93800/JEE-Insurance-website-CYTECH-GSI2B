@@ -2,7 +2,6 @@ package com.assurcy2000.dao;
 
 import com.assurcy2000.dto.request.ContractSearchRequest;
 import com.assurcy2000.model.Contract;
-import com.assurcy2000.model.Guarantee;
 import com.assurcy2000.model.enums.ContractStatus;
 
 import java.time.LocalDate;
@@ -39,12 +38,6 @@ public class ContractDao extends BaseDao<Contract, Long> {
                 .getResultList());
     }
 
-    public Optional<Contract> findByNumber(String number) {
-        return query(s -> s.createQuery(SELECT + " where c.number = :number", Contract.class)
-                .setParameter("number", number)
-                .uniqueResultOptional());
-    }
-
     /** Plus grand numéro commençant par le préfixe (ex. "CTR-2026-"), vide s'il n'y en a pas encore. */
     public Optional<String> findMaxNumberWithPrefix(String prefix) {
         return query(s -> Optional.ofNullable(s.createQuery(
@@ -75,13 +68,6 @@ public class ContractDao extends BaseDao<Contract, Long> {
                 .uniqueResultOptional());
     }
 
-    public boolean existsByNumber(String number) {
-        return query(s -> s.createQuery(
-                "select count(c) from Contract c where c.number = :number", Long.class)
-                .setParameter("number", number)
-                .getSingleResult() > 0);
-    }
-
     public List<Contract> findByClient(Long clientId) {
         return query(s -> s.createQuery(SELECT + " where cl.id = :clientId order by c.startDate desc", Contract.class)
                 .setParameter("clientId", clientId)
@@ -97,12 +83,6 @@ public class ContractDao extends BaseDao<Contract, Long> {
                         + " where cl.id = :clientId and c.status in (:statuses) order by c.startDate desc", Contract.class)
                 .setParameter("clientId", clientId)
                 .setParameterList("statuses", statuses)
-                .getResultList());
-    }
-
-    public List<Contract> findByStatus(ContractStatus status) {
-        return query(s -> s.createQuery(SELECT + " where c.status = :status order by c.startDate desc", Contract.class)
-                .setParameter("status", status)
                 .getResultList());
     }
 
@@ -131,13 +111,6 @@ public class ContractDao extends BaseDao<Contract, Long> {
         });
     }
 
-    public List<Contract> findActiveEndedBefore(LocalDate date) {
-        return query(s -> s.createQuery(SELECT + " where c.status = :status and c.endDate < :date", Contract.class)
-                .setParameter("status", ContractStatus.ACTIF)
-                .setParameter("date", date)
-                .getResultList());
-    }
-
     /** Nombre de contrats par client (id du client -> nombre), en une seule requête. Les clients sans contrat sont absents. */
     public Map<Long, Long> countByClient() {
         return query(s -> s.createQuery(
@@ -147,15 +120,17 @@ public class ContractDao extends BaseDao<Contract, Long> {
                 .collect(java.util.stream.Collectors.toMap(r -> (Long) r[0], r -> (Long) r[1])));
     }
 
+    /** Nombre de garanties différentes souscrites par un client sur ses contrats ayant l'un des statuts donnés. */
+    public long countDistinctGuaranteesOfClient(Long clientId, Collection<ContractStatus> statuses) {
+        return query(s -> s.createQuery(
+                        "select count(distinct g.id) from Contract c join c.guarantees g"
+                                + " where c.client.id = :clientId and c.status in (:statuses)", Long.class)
+                .setParameter("clientId", clientId)
+                .setParameterList("statuses", statuses)
+                .getSingleResult());
+    }
+
     public Map<ContractStatus, Long> countByStatus() {
         return countByEnum(ContractStatus.class, "status");
-    }
-
-    public void addGuarantee(Long contractId, Long guaranteeId) {
-        changeLink(contractId, Guarantee.class, guaranteeId, Contract::getGuarantees, true);
-    }
-
-    public void removeGuarantee(Long contractId, Long guaranteeId) {
-        changeLink(contractId, Guarantee.class, guaranteeId, Contract::getGuarantees, false);
     }
 }

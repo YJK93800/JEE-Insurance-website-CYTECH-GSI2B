@@ -26,10 +26,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static com.assurcy2000.security.Permission.AI_ASSISTANT;
 
@@ -74,14 +72,12 @@ public class AssistantService {
     public Overview overview(SessionUser actor) {
         Policy.require(actor, AI_ASSISTANT);
         return tx.inTransaction(() -> {
-            List<Contract> contracts = contractDao.findByClient(actor.id());
-            Set<Long> guaranteeIds = new HashSet<>();
-            for (Contract c : contractDao.findByClientWithGuarantees(actor.id(), ContractStatus.IN_FORCE)) {
-                for (Guarantee g : c.getGuarantees()) guaranteeIds.add(g.getId());
-            }
-            return new Overview(contracts.size(), guaranteeIds.size(),
-                    claimDao.findByClient(actor.id()).size(),
-                    paymentDao.findByClient(actor.id()).size(),
+            List<Contract> contracts = contractDao.findByClient(actor.id()); // aussi pour l'agent référent
+            // Comptages en base : les sinistres, paiements et garanties ne sont pas chargés
+            return new Overview(contracts.size(),
+                    (int) contractDao.countDistinctGuaranteesOfClient(actor.id(), ContractStatus.IN_FORCE),
+                    (int) claimDao.countByClient(actor.id()),
+                    (int) paymentDao.countByClient(actor.id()),
                     referentAgent(contracts));
         });
     }

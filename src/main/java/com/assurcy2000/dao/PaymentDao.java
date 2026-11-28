@@ -34,6 +34,14 @@ public class PaymentDao extends BaseDao<Payment, Long> {
                 .getResultList());
     }
 
+    /** Nombre d'échéances d'un client, sans les charger. */
+    public long countByClient(Long clientId) {
+        return query(s -> s.createQuery(
+                "select count(p) from Payment p where p.contract.client.id = :clientId", Long.class)
+                .setParameter("clientId", clientId)
+                .getSingleResult());
+    }
+
     public List<Payment> findByClient(Long clientId) {
         return query(s -> s.createQuery(SELECT + " where cl.id = :clientId order by p.dueDate desc, p.id desc", Payment.class)
                 .setParameter("clientId", clientId)

@@ -1,6 +1,5 @@
 package com.assurcy2000.dao;
 
-import com.assurcy2000.model.Guarantee;
 import com.assurcy2000.model.InsuranceType;
 
 import java.util.HashMap;
@@ -58,13 +57,5 @@ public class InsuranceTypeDao extends BaseDao<InsuranceType, Long> {
                 "select count(c) from Contract c where c.insuranceType.id = :id", Long.class)
                 .setParameter("id", insuranceTypeId)
                 .getSingleResult() > 0);
-    }
-
-    public void addGuarantee(Long insuranceTypeId, Long guaranteeId) {
-        changeLink(insuranceTypeId, Guarantee.class, guaranteeId, InsuranceType::getGuarantees, true);
-    }
-
-    public void removeGuarantee(Long insuranceTypeId, Long guaranteeId) {
-        changeLink(insuranceTypeId, Guarantee.class, guaranteeId, InsuranceType::getGuarantees, false);
     }
 }
