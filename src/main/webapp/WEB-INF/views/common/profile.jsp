@@ -44,7 +44,7 @@
             </label>
           </div>
           <p class="field-help">
-            Pour corriger votre nom ou prénom, contactez ${me.client ? 'votre agent' : 'un administrateur'}.
+            Pour corriger votre nom ou prénom, contactez ${me.isClient() ? 'votre agent' : 'un administrateur'}.
           </p>
           <ui:field name="email" label="Adresse e-mail" type="email" required="true" value="${not empty param.email ? param.email : user.email}" extra="maxlength='150' autocomplete='email'" />
           <div class="grid-2">
