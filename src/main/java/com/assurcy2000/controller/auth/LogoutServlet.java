@@ -18,7 +18,7 @@ public class LogoutServlet extends BaseServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         UserSession.logout(req);  // invalide la session : utilisateur, jeton CSRF, etc.
-        UserSession.flash(req, "Vous avez été déconnecté.", "success"); // dans une nouvelle session
+        UserSession.success(req, "Vous avez été déconnecté."); // dans une nouvelle session
         redirect(req, resp, "/login");
     }
 }

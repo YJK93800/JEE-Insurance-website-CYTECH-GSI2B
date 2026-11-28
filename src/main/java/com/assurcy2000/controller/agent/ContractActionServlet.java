@@ -6,7 +6,7 @@ import com.assurcy2000.model.Contract;
 import com.assurcy2000.security.UserSession;
 import com.assurcy2000.service.ContractService;
 import com.assurcy2000.service.exceptions.ValidationException;
-import com.assurcy2000.util.FormView;
+import com.assurcy2000.util.Validation;
 import com.assurcy2000.util.RequestParams;
 import com.assurcy2000.util.Views;
 import jakarta.servlet.ServletException;
@@ -16,7 +16,6 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -30,8 +29,6 @@ import java.util.Map;
 @WebServlet({"/agent/contracts/action", "/agent/contracts/terminate"})
 public class ContractActionServlet extends BaseServlet {
 
-    private static final int REASON_MAX = 255; // contrat.motif_resiliation VARCHAR(255)
-
     private final ContractService contractService = new ContractService();
 
     @Override
@@ -42,11 +39,11 @@ public class ContractActionServlet extends BaseServlet {
         }
         Contract contract = contractService.get(user(req), idParam(req, "id"));
         if (!ContractService.isTerminable(contract)) {
-            UserSession.flash(req, "Le contrat " + contract.getNumber() + " est déjà résilié ou expiré.", "error");
+            UserSession.error(req, "Le contrat " + contract.getNumber() + " est déjà résilié ou expiré.");
             redirect(req, resp, "/agent/contracts");
             return;
         }
-        showTerminateForm(req, resp, contract, Map.of());
+        showTerminateForm(req, resp, contract);
     }
 
     @Override
@@ -63,16 +60,16 @@ public class ContractActionServlet extends BaseServlet {
             switch (action) {
                 case "activate" -> {
                     Contract c = contractService.activate(user, id);
-                    UserSession.flash(req, "Contrat " + c.getNumber() + " activé.", "success");
+                    UserSession.success(req, "Contrat " + c.getNumber() + " activé.");
                 }
                 case "suspend" -> {
                     Contract c = contractService.suspend(user, id);
-                    UserSession.flash(req, "Contrat " + c.getNumber() + " suspendu.", "success");
+                    UserSession.success(req, "Contrat " + c.getNumber() + " suspendu.");
                 }
                 case "renew" -> {
                     Contract c = contractService.renew(user, id);
-                    UserSession.flash(req, "Contrat " + c.getNumber() + " créé en renouvellement de "
-                            + c.getPreviousContract().getNumber() + " (en attente). Vérifiez la prime avant de l'activer.", "success");
+                    UserSession.success(req, "Contrat " + c.getNumber() + " créé en renouvellement de "
+                            + c.getPreviousContract().getNumber() + " (en attente). Vérifiez la prime avant de l'activer.");
                     redirect(req, resp, "/agent/contracts/edit?id=" + c.getId()); // l'agent ajuste prime / garanties
                     return;
                 }
@@ -82,7 +79,7 @@ public class ContractActionServlet extends BaseServlet {
                 }
             }
         } catch (ValidationException e) {
-            UserSession.flash(req, String.join(" ", e.getErrors().values()), "error");
+            UserSession.error(req, String.join(" ", e.getErrors().values()));
         }
         redirect(req, resp, "/agent/contracts");
     }
@@ -93,26 +90,15 @@ public class ContractActionServlet extends BaseServlet {
 
         // 1. Vérification des saisies par la servlet
         Map<String, String> errors = new LinkedHashMap<>();
-        LocalDate date = null;
-        String dateText = RequestParams.get(req, "terminationDate");
-        if (dateText.isEmpty()) {
-            errors.put("terminationDate", "La date de résiliation est obligatoire.");
-        } else {
-            try {
-                date = LocalDate.parse(dateText);
-            } catch (DateTimeParseException e) {
-                errors.put("terminationDate", "La date de résiliation n'est pas valide.");
-            }
-        }
-        String reason = RequestParams.get(req, "terminationReason");
-        if (reason.isEmpty()) errors.put("terminationReason", "Le motif est obligatoire.");
-        else if (reason.length() > REASON_MAX) errors.put("terminationReason", "Le motif est trop long (" + REASON_MAX + " caractères max).");
+        LocalDate date = Validation.requiredDate(RequestParams.get(req, "terminationDate"), "terminationDate",
+                "La date de résiliation", errors);
+        String reason = Validation.terminationReason(RequestParams.get(req, "terminationReason"), errors);
 
         // 2. Le service vérifie le statut et la période du contrat
         if (errors.isEmpty()) {
             try {
                 Contract c = contractService.terminate(user, id, date, reason);
-                UserSession.flash(req, "Contrat " + c.getNumber() + " résilié.", "success");
+                UserSession.success(req, "Contrat " + c.getNumber() + " résilié.");
                 redirect(req, resp, "/agent/contracts");
                 return;
             } catch (ValidationException e) {
@@ -120,19 +106,18 @@ public class ContractActionServlet extends BaseServlet {
             }
         }
 
-        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        showTerminateForm(req, resp, contractService.get(user, id), errors);
+        rejectForm(req, resp, errors);
+        showTerminateForm(req, resp, contractService.get(user, id));
     }
 
     /** Page de confirmation : date proposée = aujourd'hui, ramenée dans la période du contrat. */
-    private void showTerminateForm(HttpServletRequest req, HttpServletResponse resp, Contract contract,
-                                   Map<String, String> errors) throws ServletException, IOException {
+    private void showTerminateForm(HttpServletRequest req, HttpServletResponse resp, Contract contract)
+            throws ServletException, IOException {
         LocalDate suggested = LocalDate.now();
         if (suggested.isBefore(contract.getStartDate())) suggested = contract.getStartDate();
         if (suggested.isAfter(contract.getEndDate())) suggested = contract.getEndDate();
         req.setAttribute("contract", contract);
         req.setAttribute("defaultTerminationDate", suggested);
-        req.setAttribute(FormView.ERRORS, errors);
         render(req, resp, Views.AGENT_CONTRACT_TERMINATE);
     }
 

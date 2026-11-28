@@ -31,7 +31,7 @@ public class ClientPaymentsServlet extends BaseServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         SessionUser user = user(req);
-        Long contractId = RequestParams.get(req, "contractId").isEmpty() ? null : idParam(req, "contractId");
+        Long contractId = optionalIdParam(req, "contractId");
         PaymentFilter filter = PaymentFilter.fromParam(RequestParams.get(req, "filter"));
 
         List<Payment> all = paymentService.visible(user, contractId);

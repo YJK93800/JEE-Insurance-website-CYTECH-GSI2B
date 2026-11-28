@@ -12,7 +12,6 @@ import com.assurcy2000.security.UserSession;
 import com.assurcy2000.service.ClaimService;
 import com.assurcy2000.service.ContractService;
 import com.assurcy2000.service.exceptions.ValidationException;
-import com.assurcy2000.util.FormView;
 import com.assurcy2000.util.RequestParams;
 import com.assurcy2000.util.Validation;
 import com.assurcy2000.util.Views;
@@ -98,16 +97,15 @@ public class ClientClaimsServlet extends BaseServlet {
         if (errors.isEmpty()) {
             try {
                 Claim claim = claimService.declare(user, form, files);
-                UserSession.flash(req, "Sinistre " + claim.getNumber() + " déclaré.", "success");
+                UserSession.success(req, "Sinistre " + claim.getNumber() + " déclaré.");
                 redirect(req, resp, "/client/claims?id=" + claim.getId());
                 return;
             } catch (ValidationException e) {
                 errors.putAll(e.getErrors());
             }
         }
-        req.setAttribute(FormView.ERRORS, errors);
+        rejectForm(req, resp, errors);
         req.setAttribute("form", form);
-        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         showForm(req, resp, user);
     }
 
@@ -125,15 +123,14 @@ public class ClientClaimsServlet extends BaseServlet {
         if (errors.isEmpty()) {
             try {
                 int added = claimService.addAttachments(user, id, files).size();
-                UserSession.flash(req, added + (added > 1 ? " pièces ajoutées." : " pièce ajoutée."), "success");
+                UserSession.success(req, added + (added > 1 ? " pièces ajoutées." : " pièce ajoutée."));
                 redirect(req, resp, "/client/claims?id=" + id + "#attachments");
                 return;
             } catch (ValidationException e) {
                 errors.putAll(e.getErrors());
             }
         }
-        req.setAttribute(FormView.ERRORS, errors);
-        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        rejectForm(req, resp, errors);
         showDetail(req, resp, user, id);
     }
 

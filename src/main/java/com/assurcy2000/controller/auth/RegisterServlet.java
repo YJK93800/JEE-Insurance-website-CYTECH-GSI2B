@@ -6,7 +6,6 @@ import com.assurcy2000.dto.SessionUser;
 import com.assurcy2000.security.UserSession;
 import com.assurcy2000.service.AuthService;
 import com.assurcy2000.service.exceptions.ValidationException;
-import com.assurcy2000.util.FormView;
 import com.assurcy2000.util.RequestParams;
 import com.assurcy2000.util.Validation;
 import com.assurcy2000.util.Views;
@@ -50,7 +49,7 @@ public class RegisterServlet extends BaseServlet {
         if (errors.isEmpty()) {
             try {
                 authService.register(form);
-                UserSession.flash(req, "Compte créé. Vous pouvez vous connecter.", "success");
+                UserSession.success(req, "Compte créé. Vous pouvez vous connecter.");
                 redirect(req, resp, "/login");
                 return;
             } catch (ValidationException e) {
@@ -58,11 +57,10 @@ public class RegisterServlet extends BaseServlet {
             }
         }
 
-        req.setAttribute(FormView.ERRORS, errors);               // lu par <ui:field> sous chaque champ
+        rejectForm(req, resp, errors);                     // erreurs lues par <ui:field> sous chaque champ
         req.setAttribute("form", new RegisterRequest(      // on réaffiche la saisie SANS les mots de passe
                 form.firstName(), form.lastName(), form.email(), form.phone(),
                 form.birthDate(), form.address(), "", ""));
-        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         render(req, resp, Views.REGISTER);
     }
 

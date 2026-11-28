@@ -4,6 +4,7 @@ import com.assurcy2000.controller.BaseServlet;
 import com.assurcy2000.model.Contract;
 import com.assurcy2000.model.enums.ContractStatus;
 import com.assurcy2000.service.ContractService;
+import com.assurcy2000.util.RequestParams;
 import com.assurcy2000.util.Views;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -27,7 +28,7 @@ public class ClientContractsServlet extends BaseServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (req.getParameter("id") == null) {
             List<Contract> all = contractService.listFor(user(req));
-            ContractStatus status = statusParam(req);
+            ContractStatus status = RequestParams.optionalEnum(req, "status", ContractStatus.class); // null = « Tous »
             req.setAttribute("contracts", status == null ? all
                     : all.stream().filter(c -> c.getStatus() == status).toList());
             req.setAttribute("statuses", ContractStatus.values());
@@ -37,17 +38,6 @@ public class ClientContractsServlet extends BaseServlet {
         } else {
             req.setAttribute("contract", contractService.get(user(req), idParam(req, "id")));
             render(req, resp, Views.CLIENT_CONTRACT);
-        }
-    }
-
-    /** Statut demandé par l'onglet, null pour « Tous » ou une valeur inconnue. */
-    private static ContractStatus statusParam(HttpServletRequest req) {
-        String value = req.getParameter("status");
-        if (value == null || value.isBlank()) return null;
-        try {
-            return ContractStatus.valueOf(value.trim());
-        } catch (IllegalArgumentException e) {
-            return null;
         }
     }
 }

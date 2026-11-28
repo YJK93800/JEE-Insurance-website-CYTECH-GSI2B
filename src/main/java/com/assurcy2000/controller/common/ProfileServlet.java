@@ -7,7 +7,6 @@ import com.assurcy2000.model.User;
 import com.assurcy2000.security.UserSession;
 import com.assurcy2000.service.UserService;
 import com.assurcy2000.service.exceptions.ValidationException;
-import com.assurcy2000.util.FormView;
 import com.assurcy2000.util.RequestParams;
 import com.assurcy2000.util.Validation;
 import com.assurcy2000.util.Views;
@@ -69,7 +68,7 @@ public class ProfileServlet extends BaseServlet {
             return;
         }
 
-        UserSession.flash(req, "Votre mot de passe a été modifié.", "success");
+        UserSession.success(req, "Votre mot de passe a été modifié.");
         redirect(req, resp, "/profile");
     }
 
@@ -100,15 +99,16 @@ public class ProfileServlet extends BaseServlet {
         // 3. L'email est aussi gardé en session (SessionUser) : on le remet à jour
         UserSession.refresh(req, SessionUser.from(updated));
 
-        UserSession.flash(req, "Vos informations ont été mises à jour.", "success");
+        UserSession.success(req, "Vos informations ont été mises à jour.");
         redirect(req, resp, "/profile");
     }
 
-    /** Réaffiche la page avec les erreurs (et l'utilisateur, pour remplir le formulaire d'informations). */
+    /** Réaffiche la page en 400 avec les erreurs (et l'utilisateur, pour remplir le formulaire d'informations). */
     private void showForm(HttpServletRequest req, HttpServletResponse resp, Map<String, String> errors)
             throws ServletException, IOException {
+        rejectForm(req, resp, errors);
         loadUser(req);
-        FormView.show(req, resp, Views.PROFILE, errors);
+        render(req, resp, Views.PROFILE);
     }
 
     /** Met l'utilisateur connecté en attribut "user", lu par profile.jsp. */
