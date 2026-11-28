@@ -15,33 +15,10 @@
        revenueByMonth     Map<String, BigDecimal>  ("2026-11" -> encaissements du mois, triés par mois)
        indemnitiesByMonth Map<String, BigDecimal>  indemnisations versées par mois
        contractsByMonth   Map<String, Long>        contrats qui commencent chaque mois
-     Les indicateurs dérivés (ratio, taux d'acceptation…) sont calculés ici à partir de ces valeurs.
-     Les clés des Map sont des enums : on les parcourt avec c:forEach plutôt que map['ACTIF']. --%>
+     Les indicateurs dérivés (totaux, maximums, ratio, taux d'acceptation…) sont des méthodes de StatsView :
+     ${stats.contractTotal}, ${stats.acceptanceRate}… La JSP ne fait plus que les afficher. --%>
 <c:set var="title" value="Statistiques" />
-<c:set var="isAdmin" value="${sessionScope.currentUser.role == 'ADMIN'}" />
-
-<%-- Contrats : actifs, expirés, résiliés, total --%>
-<c:set var="contractCount" value="${0}" />
-<c:forEach items="${stats.contractsByStatus}" var="e">
-  <c:set var="contractCount" value="${contractCount + e.value}" />
-  <c:if test="${e.key == 'ACTIF'}"><c:set var="activeCount" value="${e.value}" /></c:if>
-  <c:if test="${e.key == 'EXPIRE'}"><c:set var="expiredCount" value="${e.value}" /></c:if>
-  <c:if test="${e.key == 'RESILIE'}"><c:set var="terminatedCount" value="${e.value}" /></c:if>
-</c:forEach>
-<%-- Clients par type : plus grand compteur (largeur des barres) --%>
-<c:set var="maxType" value="${0}" />
-<c:forEach items="${stats.clientsByType}" var="e"><c:if test="${e.value > maxType}"><c:set var="maxType" value="${e.value}" /></c:if></c:forEach>
-<%-- Sinistres : total, plus grand compteur (largeur des barres), décisions prises --%>
-<c:set var="claimCount" value="${0}" />
-<c:set var="maxClaims" value="${0}" />
-<c:set var="acceptedCount" value="${0}" />
-<c:set var="refusedCount" value="${0}" />
-<c:forEach items="${stats.claimsByStatus}" var="e">
-  <c:set var="claimCount" value="${claimCount + e.value}" />
-  <c:if test="${e.value > maxClaims}"><c:set var="maxClaims" value="${e.value}" /></c:if>
-  <c:if test="${e.key == 'ACCEPTE' or e.key == 'INDEMNISE'}"><c:set var="acceptedCount" value="${acceptedCount + e.value}" /></c:if>
-  <c:if test="${e.key == 'REFUSE'}"><c:set var="refusedCount" value="${refusedCount + e.value}" /></c:if>
-</c:forEach>
+<c:set var="isAdmin" value="${sessionScope.currentUser.admin}" />
 <!DOCTYPE html>
 <html lang="fr">
 <head><%@ include file="/WEB-INF/views/common/head.jspf" %></head>
@@ -60,9 +37,9 @@
       <h2>Clients et contrats</h2>
       <section class="grid-3" aria-label="Statistiques clients et contrats">
         <div class="kpi"><span class="kpi-label">Clients</span><span class="kpi-value"><fmt:formatNumber value="${stats.clientCount}" /></span><span class="kpi-sub">dont ${stats.newClientCount} nouveau(x) ces 30 derniers jours</span></div>
-        <div class="kpi"><span class="kpi-label">Contrats actifs</span><span class="kpi-value"><fmt:formatNumber value="${empty activeCount ? 0 : activeCount}" /></span><span class="kpi-sub">sur ${contractCount} contrats</span></div>
-        <div class="kpi"><span class="kpi-label">Contrats expirés</span><span class="kpi-value"><fmt:formatNumber value="${empty expiredCount ? 0 : expiredCount}" /></span></div>
-        <div class="kpi"><span class="kpi-label">Contrats résiliés</span><span class="kpi-value"><fmt:formatNumber value="${empty terminatedCount ? 0 : terminatedCount}" /></span></div>
+        <div class="kpi"><span class="kpi-label">Contrats actifs</span><span class="kpi-value"><fmt:formatNumber value="${stats.activeContracts}" /></span><span class="kpi-sub">sur ${stats.contractTotal} contrats</span></div>
+        <div class="kpi"><span class="kpi-label">Contrats expirés</span><span class="kpi-value"><fmt:formatNumber value="${stats.expiredContracts}" /></span></div>
+        <div class="kpi"><span class="kpi-label">Contrats résiliés</span><span class="kpi-value"><fmt:formatNumber value="${stats.terminatedContracts}" /></span></div>
       </section>
 
       <h2>Finances</h2>
@@ -77,11 +54,11 @@
         <h2 id="indicators">Indicateurs de performance</h2>
         <section class="grid-3" aria-label="Indicateurs de performance">
           <div class="kpi"><span class="kpi-label">Ratio indemnisations / encaissements</span>
-            <span class="kpi-value"><c:choose><c:when test="${stats.paymentsReceived > 0}"><fmt:formatNumber value="${stats.indemnitiesPaid / stats.paymentsReceived}" type="percent" /></c:when><c:otherwise>—</c:otherwise></c:choose></span>
+            <span class="kpi-value"><c:choose><c:when test="${not empty stats.lossRatio}"><fmt:formatNumber value="${stats.lossRatio}" type="percent" /></c:when><c:otherwise>—</c:otherwise></c:choose></span>
             <span class="kpi-sub">Objectif &lt; 60 %</span></div>
-          <div class="kpi"><span class="kpi-label">Sinistres déclarés</span><span class="kpi-value"><fmt:formatNumber value="${claimCount}" /></span></div>
+          <div class="kpi"><span class="kpi-label">Sinistres déclarés</span><span class="kpi-value"><fmt:formatNumber value="${stats.claimTotal}" /></span></div>
           <div class="kpi"><span class="kpi-label">Taux d'acceptation des sinistres</span>
-            <span class="kpi-value"><c:choose><c:when test="${acceptedCount + refusedCount > 0}"><fmt:formatNumber value="${acceptedCount / (acceptedCount + refusedCount)}" type="percent" /></c:when><c:otherwise>—</c:otherwise></c:choose></span>
+            <span class="kpi-value"><c:choose><c:when test="${not empty stats.acceptanceRate}"><fmt:formatNumber value="${stats.acceptanceRate}" type="percent" /></c:when><c:otherwise>—</c:otherwise></c:choose></span>
             <span class="kpi-sub">sur les sinistres acceptés ou refusés</span></div>
           <div class="kpi"><span class="kpi-label">Délai moyen de traitement</span>
             <span class="kpi-value"><c:choose><c:when test="${not empty stats.averageProcessingDays}"><fmt:formatNumber value="${stats.averageProcessingDays}" maxFractionDigits="1" /> j</c:when><c:otherwise>—</c:otherwise></c:choose></span>
@@ -116,7 +93,7 @@
           <c:forEach items="${stats.clientsByType}" var="e">
             <div class="stack-sm">
               <div class="between small"><span><c:out value="${e.key}" /></span><span class="strong">${e.value}</span></div>
-              <div class="bar-track"><div class="bar-fill" style="width: ${maxType > 0 ? e.value * 100 / maxType : 0}%"></div></div>
+              <div class="bar-track"><div class="bar-fill" style="width: ${stats.maxClientsByType > 0 ? e.value * 100 / stats.maxClientsByType : 0}%"></div></div>
             </div>
           </c:forEach>
         </section>
@@ -127,7 +104,7 @@
         <c:forEach items="${stats.claimsByStatus}" var="e">
           <div class="stack-sm">
             <div class="between small"><ui:status value="${e.key}" /><span class="strong">${e.value}</span></div>
-            <div class="bar-track"><div class="bar-fill" style="width: ${maxClaims > 0 ? e.value * 100 / maxClaims : 0}%"></div></div>
+            <div class="bar-track"><div class="bar-fill" style="width: ${stats.maxClaimsByStatus > 0 ? e.value * 100 / stats.maxClaimsByStatus : 0}%"></div></div>
           </div>
         </c:forEach>
       </section>
