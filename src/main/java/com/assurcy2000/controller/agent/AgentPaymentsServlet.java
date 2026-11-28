@@ -12,6 +12,7 @@ import com.assurcy2000.service.PaymentService;
 import com.assurcy2000.service.exceptions.NotFoundException;
 import com.assurcy2000.service.exceptions.ValidationException;
 import com.assurcy2000.util.Validation;
+import com.assurcy2000.util.Formats;
 import com.assurcy2000.util.RequestParams;
 import com.assurcy2000.util.Views;
 import jakarta.servlet.ServletException;
@@ -60,7 +61,7 @@ public class AgentPaymentsServlet extends BaseServlet {
         if (errors.isEmpty()) {
             try {
                 Payment p = paymentService.markPaid(user, paymentId, method, date);
-                UserSession.success(req, "Paiement de l'échéance du " + frDate(p.getDueDate()) + " enregistré pour "
+                UserSession.success(req, "Paiement de l'échéance du " + Formats.date(p.getDueDate()) + " enregistré pour "
                         + p.getContract().getNumber() + ".");
                 redirect(req, resp, "/agent/payments?filter=paid");
                 return;
@@ -109,9 +110,5 @@ public class AgentPaymentsServlet extends BaseServlet {
             req.setAttribute("paymentMethods", PaymentMethod.values());
         }
         render(req, resp, Views.AGENT_PAYMENTS);
-    }
-
-    private static String frDate(LocalDate d) {
-        return String.format("%02d/%02d/%d", d.getDayOfMonth(), d.getMonthValue(), d.getYear());
     }
 }
