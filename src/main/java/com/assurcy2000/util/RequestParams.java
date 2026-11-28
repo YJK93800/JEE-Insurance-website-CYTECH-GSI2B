@@ -24,4 +24,15 @@ public final class RequestParams {
             return null;
         }
     }
+
+    /** Paramètre converti en valeur d'enum (nom exact, ex. "ACTIF"), null si absent ou inconnu. */
+    public static <E extends Enum<E>> E optionalEnum(HttpServletRequest req, String name, Class<E> type) {
+        String value = get(req, name);
+        if (value.isEmpty()) return null;
+        try {
+            return Enum.valueOf(type, value);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
 }

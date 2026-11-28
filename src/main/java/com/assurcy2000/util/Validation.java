@@ -7,9 +7,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -29,10 +31,15 @@ public final class Validation {
     public static final int PASSWORD_MIN = 8;
     public static final int PASSWORD_MAX = 72;   // limite de BCrypt
     public static final int GUARANTEE_NAME_MAX = 100; // garantie.nom VARCHAR(100)
+    public static final int INSURANCE_TYPE_NAME_MAX = 100; // type_assurance.nom VARCHAR(100)
+    public static final int TERMINATION_REASON_MAX = 255;  // contrat.motif_resiliation VARCHAR(255)
     public static final int DESCRIPTION_MAX = 500;    // description TEXT, limitée dans les formulaires
     public static final int CLAIM_DESCRIPTION_MIN = 10;
     public static final int LONG_TEXT_MAX = 2000;     // description d'un sinistre, commentaire d'agent
     public static final BigDecimal CLAIM_AMOUNT_MAX = new BigDecimal("10000000"); // montant estimé et indemnisation
+    public static final BigDecimal BASE_PRICE_MAX = new BigDecimal("100000");     // type_assurance.prix_base DECIMAL(10,2)
+    public static final BigDecimal PREMIUM_MAX = new BigDecimal("99999999.99");   // contrat.prime DECIMAL(10,2)
+    public static final BigDecimal GUARANTEE_AMOUNT_MAX = new BigDecimal("100000000"); // plafond et franchise DECIMAL(12,2)
 
     /** Même expression que l'attribut pattern des champs téléphone des JSP (20 caractères max = VARCHAR(20)). */
     public static final String PHONE_PATTERN = "[+0-9][0-9 .]{5,19}";
@@ -55,9 +62,9 @@ public final class Validation {
         return requiredText(value, "name", "Le nom", GUARANTEE_NAME_MAX, errors);
     }
 
-    /** Nom d'un type d'assurance, obligatoire (champ "name", type_assurance.nom VARCHAR(100)). */
+    /** Nom d'un type d'assurance, obligatoire (champ "name"). */
     public static String insuranceTypeName(String value, Map<String, String> errors) {
-        return requiredText(value, "name", "Le nom", GUARANTEE_NAME_MAX, errors);
+        return requiredText(value, "name", "Le nom", INSURANCE_TYPE_NAME_MAX, errors);
     }
 
     /** Description facultative (champ "description") : renvoie null si vide. */
@@ -145,6 +152,46 @@ public final class Validation {
         }
     }
 
+    /**
+     * Date obligatoire au format AAAA-MM-JJ (champ date HTML). Renvoie null si absente ou invalide.
+     * @param label début du message d'erreur, ex. "La date de début"
+     */
+    public static LocalDate requiredDate(String value, String field, String label, Map<String, String> errors) {
+        String v = Strings.trimToEmpty(value);
+        if (v.isEmpty()) {
+            errors.put(field, label + " est obligatoire.");
+            return null;
+        }
+        try {
+            return LocalDate.parse(v);
+        } catch (DateTimeParseException e) {
+            errors.put(field, label + " n'est pas valide.");
+            return null;
+        }
+    }
+
+    /**
+     * Identifiants cochés dans une liste de cases (ex. "guaranteeIds"), dans l'ordre reçu, sans doublon.
+     * Une valeur non numérique ajoute message sous la clé field. values peut être null (rien de coché).
+     */
+    public static Set<Long> ids(String[] values, String field, String message, Map<String, String> errors) {
+        Set<Long> ids = new LinkedHashSet<>();
+        if (values == null) return ids;
+        for (String v : values) {
+            try {
+                ids.add(Long.valueOf(Strings.trimToEmpty(v)));
+            } catch (NumberFormatException e) {
+                errors.put(field, message);
+            }
+        }
+        return ids;
+    }
+
+    /** Motif de résiliation d'un contrat (champ "terminationReason") : obligatoire, 255 caractères max. */
+    public static String terminationReason(String value, Map<String, String> errors) {
+        return requiredText(value, "terminationReason", "Le motif", TERMINATION_REASON_MAX, errors);
+    }
+
     /** Identifiant choisi dans une liste (contrat…) : obligatoire et numérique. Renvoie null si invalide. */
     public static Long requiredId(String value, String field, String message, Map<String, String> errors) {
         try {
@@ -159,21 +206,11 @@ public final class Validation {
 
     /** Date du sinistre (champ "claimDate") : obligatoire, format AAAA-MM-JJ, pas dans le futur. Null si invalide. */
     public static LocalDate claimDate(String value, Map<String, String> errors) {
-        String v = Strings.trimToEmpty(value);
-        if (v.isEmpty()) {
-            errors.put("claimDate", "La date du sinistre est obligatoire.");
-            return null;
+        LocalDate date = requiredDate(value, "claimDate", "La date du sinistre", errors);
+        if (date != null && date.isAfter(LocalDate.now())) {
+            errors.put("claimDate", "La date du sinistre ne peut pas être dans le futur.");
         }
-        try {
-            LocalDate date = LocalDate.parse(v);
-            if (date.isAfter(LocalDate.now())) {
-                errors.put("claimDate", "La date du sinistre ne peut pas être dans le futur.");
-            }
-            return date;
-        } catch (DateTimeParseException e) {
-            errors.put("claimDate", "La date n'est pas valide.");
-            return null;
-        }
+        return date;
     }
 
     /** Type de sinistre (champ "type") : une valeur de ClaimType. Null si invalide. */

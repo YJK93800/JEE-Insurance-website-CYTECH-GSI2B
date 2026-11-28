@@ -90,6 +90,16 @@ public final class UserSession {
         session.setAttribute(FLASH_TYPE, type);
     }
 
+    /** Message de réussite affiché sur la page suivante. */
+    public static void success(HttpServletRequest req, String message) {
+        flash(req, message, "success");
+    }
+
+    /** Message d'erreur affiché sur la page suivante. */
+    public static void error(HttpServletRequest req, String message) {
+        flash(req, message, "error");
+    }
+
     /**
      * Jeton anti-CSRF de la session, créé au premier appel.
      * Appelé par CsrfFilter à chaque requête : le jeton existe donc avant l'affichage de tout formulaire
