@@ -5,7 +5,6 @@ import com.assurcy2000.dto.SessionUser;
 import com.assurcy2000.model.Role;
 import com.assurcy2000.service.UserService;
 import com.assurcy2000.service.exceptions.ValidationException;
-import com.assurcy2000.util.FormView;
 import com.assurcy2000.util.RequestParams;
 import com.assurcy2000.util.Views;
 import jakarta.servlet.ServletException;
@@ -53,8 +52,7 @@ public class AdminUsersServlet extends BaseServlet {
             }
             redirect(req, resp, "/admin/users");
         } catch (ValidationException e) {
-            req.setAttribute(FormView.ERRORS, e.getErrors());
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            rejectForm(req, resp, e.getErrors());
             showList(req, resp, admin);
         }
     }

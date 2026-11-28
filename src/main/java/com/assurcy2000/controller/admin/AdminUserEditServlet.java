@@ -6,7 +6,6 @@ import com.assurcy2000.model.User;
 import com.assurcy2000.security.UserSession;
 import com.assurcy2000.service.UserService;
 import com.assurcy2000.service.exceptions.ValidationException;
-import com.assurcy2000.util.FormView;
 import com.assurcy2000.util.RequestParams;
 import com.assurcy2000.util.Validation;
 import com.assurcy2000.util.Views;
@@ -56,7 +55,7 @@ public class AdminUserEditServlet extends BaseServlet {
         if (errors.isEmpty()) {
             try {
                 User updated = userService.updateName(admin, id, firstName, lastName);
-                UserSession.flash(req, "Nom corrigé : " + updated.getFirstName() + " " + updated.getLastName() + ".", "success");
+                UserSession.success(req, "Nom corrigé : " + updated.getFirstName() + " " + updated.getLastName() + ".");
                 redirect(req, resp, "/admin/users");
                 return;
             } catch (ValidationException e) {
@@ -64,9 +63,8 @@ public class AdminUserEditServlet extends BaseServlet {
             }
         }
 
+        rejectForm(req, resp, errors);
         req.setAttribute("target", userService.getById(admin, id));
-        req.setAttribute(FormView.ERRORS, errors);
-        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         render(req, resp, Views.ADMIN_USER_EDIT); // la saisie est réaffichée via param.firstName / param.lastName
     }
 }
