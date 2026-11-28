@@ -19,11 +19,24 @@ import static com.assurcy2000.security.Permission.STATS_READ;
 
 public class StatsService {
 
-    private final ContractDao contractDao = new ContractDao();
-    private final ClaimDao claimDao = new ClaimDao();
-    private final UserDao userDao = new UserDao();
-    private final StatsJdbcDao jdbcDao = new StatsJdbcDao(); // JDBC : gère sa propre connexion
-    private final TransactionRunner tx = new HibernateTransactionRunner();
+    private final ContractDao contractDao;
+    private final ClaimDao claimDao;
+    private final UserDao userDao;
+    private final StatsJdbcDao jdbcDao; // SQL direct, sur la connexion de la transaction en cours
+    private final TransactionRunner tx;
+
+    public StatsService() {
+        this(new ContractDao(), new ClaimDao(), new UserDao(), new StatsJdbcDao(), new HibernateTransactionRunner());
+    }
+
+    public StatsService(ContractDao contractDao, ClaimDao claimDao, UserDao userDao, StatsJdbcDao jdbcDao,
+                        TransactionRunner tx) {
+        this.contractDao = contractDao;
+        this.claimDao = claimDao;
+        this.userDao = userDao;
+        this.jdbcDao = jdbcDao;
+        this.tx = tx;
+    }
 
     public StatsView dashboard(SessionUser actor) {
         Policy.require(actor, STATS_READ);
@@ -32,7 +45,7 @@ public class StatsService {
             var indemnities = jdbcDao.indemnitiesByMonth();
             var contracts = jdbcDao.contractsByMonth();
             return new StatsView(
-                    userDao.findByRole(Role.CLIENT).size(),
+                    userDao.countByRole(Role.CLIENT),
                     jdbcDao.newClients(),
                     jdbcDao.clientsByType(),
                     contractDao.countByStatus(),

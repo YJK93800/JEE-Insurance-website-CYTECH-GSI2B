@@ -1,6 +1,7 @@
 package com.assurcy2000.dao.jdbc;
 
 import com.assurcy2000.persistence.HibernateUtil;
+import org.hibernate.Session;
 
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -8,6 +9,11 @@ import java.sql.Statement;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Statistiques calculées en SQL (agrégats, regroupements par mois) sur la connexion JDBC de la session
+ * Hibernate courante : toutes les requêtes d'un tableau de bord passent par la même connexion,
+ * dans la transaction ouverte par StatsService. Appeler ce DAO hors transaction lève une erreur Hibernate.
+ */
 public class StatsJdbcDao {
 
     public BigDecimal activePremiums() {
@@ -60,24 +66,25 @@ public class StatsJdbcDao {
     private interface ValueReader<V> { V read(ResultSet rs) throws java.sql.SQLException; }
 
     private <V> Map<String, V> map(String sql, ValueReader<V> value) {
-        try (var session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.doReturningWork(conn -> {
-                Map<String, V> result = new LinkedHashMap<>();
-                try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery(sql)) {
-                    while (rs.next()) result.put(rs.getString(1), value.read(rs));
-                }
-                return result;
-            });
-        }
+        return session().doReturningWork(conn -> {
+            Map<String, V> result = new LinkedHashMap<>();
+            try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery(sql)) {
+                while (rs.next()) result.put(rs.getString(1), value.read(rs));
+            }
+            return result;
+        });
     }
 
     private BigDecimal scalar(String sql) {
-        try (var session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.doReturningWork(conn -> {
-                try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery(sql)) {
-                    return rs.next() ? rs.getBigDecimal(1) : BigDecimal.ZERO;
-                }
-            });
-        }
+        return session().doReturningWork(conn -> {
+            try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery(sql)) {
+                return rs.next() ? rs.getBigDecimal(1) : BigDecimal.ZERO;
+            }
+        });
+    }
+
+    /** Session de la transaction en cours (celle ouverte par StatsService), comme les DAO Hibernate. */
+    private static Session session() {
+        return HibernateUtil.getSessionFactory().getCurrentSession();
     }
 }

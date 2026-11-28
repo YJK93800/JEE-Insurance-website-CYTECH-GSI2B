@@ -47,6 +47,14 @@ public class UserDao extends BaseDao<User, Long> {
                 .getResultList());
     }
 
+    /** Nombre d'utilisateurs ayant ce rôle, sans les charger. */
+    public long countByRole(String roleName) {
+        return query(s -> s.createQuery(
+                        "select count(u) from User u where u.role.name = :role", Long.class)
+                .setParameter("role", roleName)
+                .getSingleResult());
+    }
+
     /**
      * Clients dont le prénom, le nom, « prénom nom », l'email ou le téléphone contient le mot-clé
      * (sans tenir compte de la casse). Mot-clé vide : tous les clients.
