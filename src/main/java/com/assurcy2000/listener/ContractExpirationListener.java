@@ -4,7 +4,6 @@ import com.assurcy2000.service.ContractService;
 import com.assurcy2000.service.PaymentService;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
-import jakarta.servlet.annotation.WebListener;
 
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -26,24 +25,23 @@ import java.util.logging.Logger;
  *
  * Fonctionnement :
  *   - Un ServletContextListener est appelé par Tomcat au démarrage de l'application (contextInitialized)
- *     et à son arrêt (contextDestroyed). @WebListener suffit pour que Tomcat le trouve, sans web.xml.
+ *     et à son arrêt (contextDestroyed). Il est déclaré dans web.xml, APRÈS DatabaseInitListener :
+ *     Tomcat appelle les listeners de web.xml dans cet ordre au démarrage (et dans l'ordre inverse à l'arrêt),
+ *     donc les migrations Flyway et Hibernate sont prêts quand le minuteur démarre.
  *   - Au démarrage, on crée un ScheduledExecutorService : un « minuteur » Java qui exécute une tâche
  *     dans un thread séparé, à intervalle régulier, sans bloquer les requêtes HTTP.
- *   - Première exécution 1 minute après le démarrage, puis toutes les heures.
- *     · Pourquoi attendre 1 minute ? Tomcat ne garantit pas l'ordre des @WebListener : on laisse à
- *       DatabaseInitListener le temps d'appliquer les migrations Flyway et de démarrer Hibernate.
+ *   - Première exécution dès le démarrage, puis toutes les heures.
  *     · Pourquoi toutes les heures et pas une fois par jour ? Si Tomcat est démarré à 15 h, une tâche
  *       « quotidienne » tournerait à 15 h ; toutes les heures, un contrat est expiré au plus tard
  *       une heure après minuit. La requête est un simple UPDATE : sans rien à expirer, elle ne fait rien.
  *   - À l'arrêt de Tomcat (ou au redéploiement), on arrête le minuteur pour ne pas laisser de thread actif.
  */
-@WebListener
 public class ContractExpirationListener implements ServletContextListener {
 
     private static final Logger LOG = Logger.getLogger(ContractExpirationListener.class.getName());
 
-    /** Délai avant la première vérification, le temps que la base soit prête. */
-    private static final long FIRST_RUN_DELAY_MINUTES = 1;
+    /** Délai avant la première vérification : aucun, la base est prête (ordre des listeners dans web.xml). */
+    private static final long FIRST_RUN_DELAY_MINUTES = 0;
     /** Intervalle entre deux vérifications. */
     private static final long PERIOD_MINUTES = 60;
 
