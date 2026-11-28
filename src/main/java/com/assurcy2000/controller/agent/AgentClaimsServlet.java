@@ -65,7 +65,7 @@ public class AgentClaimsServlet extends BaseServlet {
             try {
                 switch (action) {
                     case "status" -> claimService.changeStatus(user, id, status);
-                    case "indemnify" -> claimService.indemnify(user, id, amount.toPlainString());
+                    case "indemnify" -> claimService.indemnify(user, id, amount);
                     default -> {
                         claimService.addComment(user, id, content);
                         redirect(req, resp, "/agent/claims?id=" + id + "#comments");

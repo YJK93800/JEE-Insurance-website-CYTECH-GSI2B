@@ -14,7 +14,6 @@ import com.assurcy2000.model.ClaimComment;
 import com.assurcy2000.model.ClaimHistory;
 import com.assurcy2000.model.Contract;
 import com.assurcy2000.model.enums.ClaimStatus;
-import com.assurcy2000.model.enums.ClaimType;
 import com.assurcy2000.model.enums.ContractStatus;
 import com.assurcy2000.persistence.HibernateTransactionRunner;
 import com.assurcy2000.persistence.TransactionRunner;
@@ -28,24 +27,18 @@ import com.assurcy2000.util.Validation;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
-import java.time.Year;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static com.assurcy2000.security.Permission.*;
 
 public class ClaimService {
 
-    private static final Map<ClaimStatus, Set<ClaimStatus>> TRANSITIONS = Map.of(
-            ClaimStatus.DECLARE, Set.of(ClaimStatus.EN_ANALYSE),
-            ClaimStatus.EN_ANALYSE, Set.of(ClaimStatus.ACCEPTE, ClaimStatus.REFUSE),
-            ClaimStatus.ACCEPTE, Set.of(),
-            ClaimStatus.REFUSE, Set.of(),
-            ClaimStatus.INDEMNISE, Set.of());
+    /** Numéros de sinistre : SIN-<année>-<compteur sur 6 chiffres>, ex. SIN-2026-000001 (voir ReferenceNumbers). */
+    static final String NUMBER_PREFIX = "SIN-";
+    static final int NUMBER_DIGITS = 6;
 
     private final ClaimDao claimDao;
     private final ClaimHistoryDao historyDao;
@@ -155,12 +148,13 @@ public class ClaimService {
         try {
             return tx.inTransaction(() -> {
                 Claim claim = get(actor, claimId);
-                if (claim.getStatus() != ClaimStatus.DECLARE && claim.getStatus() != ClaimStatus.EN_ANALYSE) {
+                if (!claim.getStatus().isUnderReview()) {
                     throw new ValidationException(Map.of("attachments",
                             "Le dossier est traité : il n'est plus possible d'ajouter des pièces."));
                 }
                 Map<String, String> errors = new LinkedHashMap<>();
-                List<AttachmentStorage.Kind> kinds = checkFiles(files, attachmentDao.countByClaim(claimId), errors);
+                // Mêmes règles que la servlet, mais avec le nombre de pièces déjà en base
+                List<AttachmentStorage.Kind> kinds = Validation.attachments(files, attachmentDao.countByClaim(claimId), errors);
                 if (!errors.isEmpty()) throw new ValidationException(errors);
                 return saveAttachments(claim, files, kinds, stored);
             });
@@ -168,16 +162,6 @@ public class ClaimService {
             stored.forEach(storage::deleteQuietly);   // transaction annulée : pas de fichier orphelin
             throw e;
         }
-    }
-
-    /**
-     * Vérifie le nombre (avec les pièces déjà jointes), la taille et le type réel des fichiers ;
-     * ajoute l'erreur éventuelle sous la clé "attachments" et renvoie le type de chaque fichier.
-     * Mêmes règles que la servlet (Validation.attachments) : ici avec le nombre de pièces déjà en base.
-     */
-    private List<AttachmentStorage.Kind> checkFiles(List<UploadedFile> files, long alreadyAttached,
-                                                    Map<String, String> errors) {
-        return Validation.attachments(files, alreadyAttached, errors);
     }
 
     /** Copie les fichiers sur le disque puis les enregistre en base ; stored reçoit les chemins écrits. */
@@ -190,14 +174,9 @@ public class ClaimService {
             String path = storage.store(claim.getId(), kind, file);
             stored.add(path);
             saved.add(attachmentDao.save(new ClaimAttachment(
-                    cleanFileName(file.name()), path, kind.mimeType(), file.size(), claim)));
+                    Validation.fileName(file.name()), path, kind.mimeType(), file.size(), claim)));
         }
         return saved;
-    }
-
-    /** Nom affiché : sans chemin, sans caractères de contrôle, 255 max (voir Validation.fileName). */
-    static String cleanFileName(String raw) {
-        return Validation.fileName(raw);
     }
 
     // ---------------------------------------------------------------- déclaration
@@ -224,18 +203,22 @@ public class ClaimService {
     private Claim doDeclare(SessionUser actor, DeclareClaimRequest req, List<UploadedFile> files, List<String> stored) {
         Map<String, String> errors = new LinkedHashMap<>();
 
-        // Format des champs : mêmes règles que la servlet (filet de sécurité)
-        Long contractId = Validation.requiredId(req.contractId(), "contractId", "Choisissez un contrat.", errors);
-        LocalDate date = Validation.claimDate(req.claimDate(), errors);
-        ClaimType type = Validation.claimType(req.type(), errors);
+        // Champs obligatoires : déjà vérifiés et convertis par la servlet (filet de sécurité)
+        if (req.contractId() == null) errors.put("contractId", "Choisissez un contrat.");
+        if (req.claimDate() == null) errors.put("claimDate", "La date du sinistre est obligatoire.");
+        else if (req.claimDate().isAfter(LocalDate.now())) {
+            errors.put("claimDate", "La date du sinistre ne peut pas être dans le futur.");
+        }
+        if (req.type() == null) errors.put("type", "Type de sinistre invalide.");
         String description = Validation.claimDescription(req.description(), errors);
-        BigDecimal amount = Validation.amount(req.estimatedAmount(), "estimatedAmount", "Le montant estimé",
-                Validation.CLAIM_AMOUNT_MAX, true, errors);
+        if (req.estimatedAmount() == null || req.estimatedAmount().signum() <= 0) {
+            errors.put("estimatedAmount", "Le montant estimé est obligatoire.");
+        }
 
         // Règles qui demandent la base : contrat du client, actif, et sinistre pendant le contrat
         Contract contract = null;
-        if (contractId != null) {
-            contract = contractDao.findById(contractId).orElse(null);
+        if (req.contractId() != null) {
+            contract = contractDao.findById(req.contractId()).orElse(null);
             if (contract == null || !contract.getClient().getId().equals(actor.id())) {
                 errors.put("contractId", "Contrat introuvable.");
                 contract = null;
@@ -243,15 +226,16 @@ public class ClaimService {
                 errors.put("contractId", "Ce contrat n'est pas actif.");
             }
         }
-        if (contract != null && date != null && !errors.containsKey("claimDate") && date.isBefore(contract.getStartDate())) {
+        if (contract != null && !errors.containsKey("claimDate") && req.claimDate().isBefore(contract.getStartDate())) {
             errors.put("claimDate", "Le sinistre est antérieur au début du contrat.");
         }
 
-        List<AttachmentStorage.Kind> kinds = checkFiles(files, 0, errors);
+        List<AttachmentStorage.Kind> kinds = Validation.attachments(files, 0, errors);
 
         if (!errors.isEmpty()) throw new ValidationException(errors);
 
-        Claim claim = claimDao.save(new Claim(nextNumber(), date, description, type, amount, contract));
+        Claim claim = claimDao.save(new Claim(nextNumber(), req.claimDate(), description, req.type(),
+                req.estimatedAmount(), contract));
         record(claim, null, ClaimStatus.DECLARE, actor);
         saveAttachments(claim, files, kinds, stored);
         return claim;
@@ -261,7 +245,7 @@ public class ClaimService {
         Policy.require(actor, CLAIM_UPDATE);
         return tx.inTransaction(() -> {
             Claim claim = get(actor, id);
-            if (!TRANSITIONS.get(claim.getStatus()).contains(next)) {
+            if (!claim.getStatus().canMoveTo(next)) {
                 throw new ValidationException(Map.of("status",
                         "Passage de " + claim.getStatus() + " à " + next + " impossible."));
             }
@@ -274,11 +258,12 @@ public class ClaimService {
         });
     }
 
-    public Claim indemnify(SessionUser actor, Long id, String amountText) {
+    /** amount : déjà vérifié par la servlet (Validation.amount) ; revérifié ici en filet de sécurité. */
+    public Claim indemnify(SessionUser actor, Long id, BigDecimal amount) {
         Policy.require(actor, CLAIM_UPDATE);
-        Map<String, String> errors = new LinkedHashMap<>();
-        BigDecimal amount = Validation.amount(amountText, "amount", "Le montant", Validation.CLAIM_AMOUNT_MAX, true, errors);
-        if (!errors.isEmpty()) throw new ValidationException(errors);
+        if (amount == null || amount.signum() <= 0 || amount.compareTo(Validation.CLAIM_AMOUNT_MAX) > 0) {
+            throw new ValidationException(Map.of("amount", "Le montant de l'indemnisation n'est pas valide."));
+        }
         return tx.inTransaction(() -> {
             Claim claim = get(actor, id);
             if (claim.getStatus() != ClaimStatus.ACCEPTE) {
@@ -299,11 +284,8 @@ public class ClaimService {
         historyDao.save(new ClaimHistory(claim, from, to, userDao.getReference(actor.id())));
     }
 
+    /** Numéro suivant de l'année en cours, ex. SIN-2026-000001. */
     private String nextNumber() {
-        String number;
-        do {
-            number = "SIN-" + Year.now() + "-" + String.format("%06d", ThreadLocalRandom.current().nextInt(1_000_000));
-        } while (claimDao.existsByNumber(number));
-        return number;
+        return ReferenceNumbers.next(NUMBER_PREFIX, NUMBER_DIGITS, claimDao::findMaxNumberWithPrefix);
     }
 }

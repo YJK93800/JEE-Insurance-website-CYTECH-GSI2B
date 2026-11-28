@@ -33,11 +33,12 @@ public class ClaimDao extends BaseDao<Claim, Long> {
                 .uniqueResultOptional());
     }
 
-    public boolean existsByNumber(String number) {
-        return query(s -> s.createQuery(
-                "select count(s) from Claim s where s.number = :number", Long.class)
-                .setParameter("number", number)
-                .getSingleResult() > 0);
+    /** Plus grand numéro commençant par le préfixe (ex. "SIN-2026-"), vide s'il n'y en a pas encore. */
+    public Optional<String> findMaxNumberWithPrefix(String prefix) {
+        return query(s -> Optional.ofNullable(s.createQuery(
+                "select max(c.number) from Claim c where c.number like :p", String.class)
+                .setParameter("p", prefix + "%")
+                .getSingleResult()));
     }
 
     public List<Claim> findByClient(Long clientId) {

@@ -6,7 +6,6 @@ import com.assurcy2000.dto.request.UploadedFile;
 import com.assurcy2000.model.Claim;
 import com.assurcy2000.model.ClaimAttachment;
 import com.assurcy2000.model.enums.ClaimType;
-import com.assurcy2000.model.enums.ContractStatus;
 import com.assurcy2000.dto.SessionUser;
 import com.assurcy2000.security.UserSession;
 import com.assurcy2000.service.ClaimService;
@@ -75,22 +74,17 @@ public class ClientClaimsServlet extends BaseServlet {
             addAttachments(req, resp, user);
             return;
         }
-        DeclareClaimRequest form = new DeclareClaimRequest(
-                RequestParams.get(req, "contractId"),
-                RequestParams.get(req, "claimDate"),
-                RequestParams.get(req, "type"),
-                RequestParams.get(req, "description"),
-                RequestParams.get(req, "estimatedAmount"));
         List<UploadedFile> files = files(req);
 
-        // 1. Vérification des saisies par la servlet
+        // 1. Vérification et conversion des saisies par la servlet
         Map<String, String> errors = new LinkedHashMap<>();
-        Validation.requiredId(form.contractId(), "contractId", "Choisissez un contrat.", errors);
-        Validation.claimDate(form.claimDate(), errors);
-        Validation.claimType(form.type(), errors);
-        Validation.claimDescription(form.description(), errors);
-        Validation.amount(form.estimatedAmount(), "estimatedAmount", "Le montant estimé",
-                Validation.CLAIM_AMOUNT_MAX, true, errors);
+        DeclareClaimRequest form = new DeclareClaimRequest(
+                Validation.requiredId(RequestParams.get(req, "contractId"), "contractId", "Choisissez un contrat.", errors),
+                Validation.claimDate(RequestParams.get(req, "claimDate"), errors),
+                Validation.claimType(RequestParams.get(req, "type"), errors),
+                Validation.claimDescription(RequestParams.get(req, "description"), errors),
+                Validation.amount(RequestParams.get(req, "estimatedAmount"), "estimatedAmount", "Le montant estimé",
+                        Validation.CLAIM_AMOUNT_MAX, true, errors));
         Validation.attachments(files, 0, errors);
 
         // 2. Le service vérifie le contrat (au client, actif) et que le sinistre est pendant le contrat
@@ -104,8 +98,7 @@ public class ClientClaimsServlet extends BaseServlet {
                 errors.putAll(e.getErrors());
             }
         }
-        rejectForm(req, resp, errors);
-        req.setAttribute("form", form);
+        rejectForm(req, resp, errors); // la saisie est réaffichée via param.* dans claim-form.jsp
         showForm(req, resp, user);
     }
 
@@ -156,8 +149,7 @@ public class ClientClaimsServlet extends BaseServlet {
 
     private void showForm(HttpServletRequest req, HttpServletResponse resp, SessionUser user)
             throws ServletException, IOException {
-        req.setAttribute("contracts", contractService.listFor(user).stream()
-                .filter(c -> c.getStatus() == ContractStatus.ACTIF).toList());
+        req.setAttribute("contracts", contractService.listOwnActive(user));
         req.setAttribute("claimTypes", ClaimType.values());
         render(req, resp, Views.CLIENT_CLAIM_FORM);
     }
