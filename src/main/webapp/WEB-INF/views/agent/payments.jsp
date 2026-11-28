@@ -58,7 +58,7 @@
                     <c:if test="${canWrite}"><th class="right">Action</th></c:if></tr></thead>
                   <tbody>
                     <c:forEach items="${payments}" var="p">
-                      <c:set var="unpaid" value="${p.status == 'EN_ATTENTE' or p.status == 'EN_RETARD'}" />
+                      <c:set var="unpaid" value="${p.status.unpaid}" />
                       <tr class="${p.id == selectedPaymentId ? 'selected' : ''}">
                         <td class="strong"><ui:date value="${p.dueDate}" /></td>
                         <td><c:out value="${p.contract.client.firstName} ${p.contract.client.lastName}" /></td>

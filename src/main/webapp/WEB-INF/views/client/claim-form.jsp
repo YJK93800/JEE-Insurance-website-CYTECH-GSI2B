@@ -135,7 +135,7 @@
             <div class="between small"><span class="muted">Type</span><span class="strong" data-type-label>—</span></div>
             <div class="between small"><span class="muted">Date</span><span class="strong" data-recap="date">—</span></div>
             <div class="between small"><span class="muted">Pièces jointes</span><span class="strong" data-recap="files">0</span></div>
-            <div class="between small"><span class="muted">Statut à l'envoi</span><ui:status value="DECLARE" /></div>
+            <div class="between small"><span class="muted">Statut à l'envoi</span><ui:status value="DECLARE" label="Déclaré" /></div>
           </section>
         </aside>
       </div>

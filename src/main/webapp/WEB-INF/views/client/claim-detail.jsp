@@ -45,7 +45,7 @@
 
             <c:set var="remaining" value="${5 - fn:length(attachments)}" />
             <c:choose>
-              <c:when test="${(claim.status == 'DECLARE' or claim.status == 'EN_ANALYSE') and remaining gt 0}">
+              <c:when test="${claim.status.underReview and remaining gt 0}">
                 <form class="form" method="post" action="${ctx}/client/claims" enctype="multipart/form-data" novalidate data-validate>
                   <%@ include file="/WEB-INF/views/common/csrf.jspf" %>
                   <input type="hidden" name="id" value="${claim.id}">
@@ -63,7 +63,7 @@
                   <button type="submit" class="btn btn-primary">Envoyer</button>
                 </form>
               </c:when>
-              <c:when test="${claim.status == 'DECLARE' or claim.status == 'EN_ANALYSE'}">
+              <c:when test="${claim.status.underReview}">
                 <p class="xsmall muted">Vous avez atteint le maximum de 5 pièces pour ce sinistre.</p>
               </c:when>
             </c:choose>

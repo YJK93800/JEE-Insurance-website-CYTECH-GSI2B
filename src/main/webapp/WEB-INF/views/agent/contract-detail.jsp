@@ -26,19 +26,19 @@
         <%-- Mêmes actions et mêmes règles que dans la liste (vérifiées à nouveau par ContractService) --%>
         <c:if test="${isAgent}">
           <div class="inline">
-            <c:if test="${s != 'RESILIE' and s != 'EXPIRE'}">
+            <c:if test="${s.inForce}">
               <a class="btn" href="${ctx}/agent/contracts/edit?id=${contract.id}">Modifier</a>
             </c:if>
-            <c:if test="${s == 'EN_ATTENTE' or s == 'SUSPENDU'}">
+            <c:if test="${s.activatable}">
               <form method="post" action="${ctx}/agent/contracts/action"><%@ include file="/WEB-INF/views/common/csrf.jspf" %><input type="hidden" name="contractId" value="${contract.id}"><input type="hidden" name="action" value="activate"><button class="btn btn-primary" type="submit">Activer</button></form>
             </c:if>
-            <c:if test="${s == 'ACTIF'}">
+            <c:if test="${s.suspendable}">
               <form method="post" action="${ctx}/agent/contracts/action"><%@ include file="/WEB-INF/views/common/csrf.jspf" %><input type="hidden" name="contractId" value="${contract.id}"><input type="hidden" name="action" value="suspend"><button class="btn" type="submit">Suspendre</button></form>
             </c:if>
-            <c:if test="${(s == 'ACTIF' or s == 'EXPIRE') and empty renewal}">
+            <c:if test="${s.renewable and empty renewal}">
               <form method="post" action="${ctx}/agent/contracts/action" data-confirm="Créer le contrat de renouvellement de ${fn:escapeXml(contract.number)} ?"><%@ include file="/WEB-INF/views/common/csrf.jspf" %><input type="hidden" name="contractId" value="${contract.id}"><input type="hidden" name="action" value="renew"><button class="btn" type="submit">Renouveler</button></form>
             </c:if>
-            <c:if test="${s != 'RESILIE' and s != 'EXPIRE'}">
+            <c:if test="${s.inForce}">
               <a class="btn btn-danger" href="${ctx}/agent/contracts/terminate?id=${contract.id}">Résilier</a>
             </c:if>
           </div>

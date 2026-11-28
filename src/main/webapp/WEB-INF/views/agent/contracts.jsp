@@ -67,19 +67,19 @@
                           <c:if test="${isAgent}">
                             <c:set var="s" value="${ct.status}" />
                             <%-- Un contrat résilié ou expiré n'est plus modifiable (règle de ContractService.update) --%>
-                            <c:if test="${s != 'RESILIE' and s != 'EXPIRE'}">
+                            <c:if test="${s.inForce}">
                               <a class="btn btn-sm" href="${ctx}/agent/contracts/edit?id=${ct.id}">Modifier</a>
                             </c:if>
-                            <c:if test="${s == 'EN_ATTENTE' or s == 'SUSPENDU'}">
+                            <c:if test="${s.activatable}">
                               <form method="post" action="${ctx}/agent/contracts/action"><%@ include file="/WEB-INF/views/common/csrf.jspf" %><input type="hidden" name="contractId" value="${ct.id}"><input type="hidden" name="action" value="activate"><button class="btn-link" type="submit">Activer</button></form>
                             </c:if>
-                            <c:if test="${s == 'ACTIF'}">
+                            <c:if test="${s.suspendable}">
                               <form method="post" action="${ctx}/agent/contracts/action"><%@ include file="/WEB-INF/views/common/csrf.jspf" %><input type="hidden" name="contractId" value="${ct.id}"><input type="hidden" name="action" value="suspend"><button class="btn-link" type="submit">Suspendre</button></form>
                             </c:if>
-                            <c:if test="${s == 'ACTIF' or s == 'EXPIRE'}">
+                            <c:if test="${s.renewable}">
                               <form method="post" action="${ctx}/agent/contracts/action" data-confirm="Créer le contrat de renouvellement de ${fn:escapeXml(ct.number)} ?"><%@ include file="/WEB-INF/views/common/csrf.jspf" %><input type="hidden" name="contractId" value="${ct.id}"><input type="hidden" name="action" value="renew"><button class="btn-link" type="submit">Renouveler</button></form>
                             </c:if>
-                            <c:if test="${s != 'RESILIE' and s != 'EXPIRE'}">
+                            <c:if test="${s.inForce}">
                               <%-- La résiliation demande une date et un motif : page de confirmation dédiée --%>
                               <a class="btn-link danger" href="${ctx}/agent/contracts/terminate?id=${ct.id}">Résilier</a>
                             </c:if>

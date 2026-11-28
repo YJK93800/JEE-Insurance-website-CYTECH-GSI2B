@@ -63,7 +63,7 @@
 
           <c:if test="${isAgent}">
             <%-- Transitions autorisées par ClaimService : DECLARE -> EN_ANALYSE ; EN_ANALYSE -> ACCEPTE | REFUSE --%>
-            <c:if test="${claim.status == 'DECLARE' or claim.status == 'EN_ANALYSE'}">
+            <c:if test="${claim.status.underReview}">
               <section class="card" aria-labelledby="h-statut">
                 <h2 id="h-statut">Changer le statut</h2>
                 <form class="form" method="post" action="${ctx}/agent/claims" novalidate data-validate>
