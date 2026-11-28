@@ -84,7 +84,7 @@ public class AgentGuaranteesServlet extends BaseServlet {
             String name = guaranteeService.delete(user, id);
             UserSession.success(req, "Garantie « " + name + " » supprimée.");
         } catch (ValidationException e) {
-            UserSession.error(req, e.getErrors().values().iterator().next());
+            UserSession.error(req, e.firstMessage());
         }
         redirect(req, resp, "/agent/guarantees");
     }

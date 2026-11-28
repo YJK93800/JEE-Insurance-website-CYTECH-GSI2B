@@ -76,7 +76,7 @@ public class AssistantServlet extends BaseServlet {
         try {
             json(resp, HttpServletResponse.SC_OK, "reply", assistant.ask(user, message));
         } catch (ValidationException e) {
-            json(resp, HttpServletResponse.SC_BAD_REQUEST, "error", e.getErrors().values().iterator().next());
+            json(resp, HttpServletResponse.SC_BAD_REQUEST, "error", e.firstMessage());
         } catch (AiClient.NotConfiguredException e) {
             getServletContext().log("Assistant IA : " + e.getMessage());
             json(resp, HttpServletResponse.SC_SERVICE_UNAVAILABLE, "error",

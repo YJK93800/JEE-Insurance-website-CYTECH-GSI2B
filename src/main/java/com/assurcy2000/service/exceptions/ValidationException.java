@@ -19,4 +19,9 @@ public class ValidationException extends RuntimeException {
     }
 
     public Map<String, String> getErrors() { return errors; }
+
+    /** Premier message d'erreur (dans l'ordre des champs), pour un message flash ou une réponse JSON. */
+    public String firstMessage() {
+        return errors.isEmpty() ? "Données invalides." : errors.values().iterator().next();
+    }
 }

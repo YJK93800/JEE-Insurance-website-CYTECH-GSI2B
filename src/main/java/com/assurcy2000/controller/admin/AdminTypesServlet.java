@@ -90,7 +90,7 @@ public class AdminTypesServlet extends BaseServlet {
             String name = typeService.delete(user, idParam(req, "id"));
             UserSession.success(req, "Type « " + name + " » supprimé.");
         } catch (ValidationException e) {
-            UserSession.error(req, e.getErrors().values().iterator().next());
+            UserSession.error(req, e.firstMessage());
         }
         redirect(req, resp, "/admin/types");
     }
