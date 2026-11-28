@@ -82,8 +82,11 @@
             <c:if test="${not empty errors.description}"><span class="field-error"><c:out value="${errors.description}" /></span></c:if>
           </label>
           <ui:field name="basePrice" label="Prix de base mensuel (€) *" type="number" required="true" value="${vPrice}" extra="min='0.01' step='0.01'" />
-          <fieldset class="${not empty errors.guaranteeIds ? 'has-error' : ''}">
+          <%-- Sans JavaScript : simple liste de cases. Avec JavaScript (app.js, data-guarantee-select) :
+               recherche sur le nom, « Tout cocher / Tout décocher » et compteur « N sur M ». --%>
+          <fieldset class="${not empty errors.guaranteeIds ? 'has-error' : ''}" data-guarantee-select>
             <legend>Garanties disponibles *</legend>
+            <div class="gp-list" data-gs-list>
             <c:forEach items="${guarantees}" var="g">
               <c:set var="checked" value="false" />
               <c:choose>
@@ -94,8 +97,12 @@
                   <c:forEach items="${t0.guarantees}" var="tg"><c:if test="${tg.id == g.id}"><c:set var="checked" value="true" /></c:if></c:forEach>
                 </c:otherwise>
               </c:choose>
-              <label class="choice small"><input type="checkbox" name="guaranteeIds" value="${g.id}" ${checked ? 'checked' : ''}> <c:out value="${g.name}" /></label>
+              <label class="gp-row gp-row-sm" title="${fn:escapeXml(g.description)}">
+                <input type="checkbox" name="guaranteeIds" value="${g.id}" ${checked ? 'checked' : ''}>
+                <span class="gp-name"><c:out value="${g.name}" /></span>
+              </label>
             </c:forEach>
+            </div>
             <c:if test="${empty guarantees}"><p class="small muted">Aucune garantie : créez-en d'abord depuis l'espace agent.</p></c:if>
             <c:if test="${not empty errors.guaranteeIds}"><span class="field-error"><c:out value="${errors.guaranteeIds}" /></span></c:if>
           </fieldset>

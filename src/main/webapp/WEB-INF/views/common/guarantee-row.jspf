@@ -1,0 +1,14 @@
+<%-- Une ligne cochable de garantie (nom, description, plafond, franchise), partagée par
+     agent/contract-form.jsp et admin/types.jsp. Attend dans la page : g (Guarantee) et checked (boolean).
+     Mise en forme et comportement : .gp-row dans style.css, setupGuaranteePicker dans app.js. --%>
+<label class="gp-row" data-guarantee="${g.id}">
+  <input type="checkbox" name="guaranteeIds" value="${g.id}" ${checked ? 'checked' : ''}>
+  <span class="gp-text">
+    <span class="gp-name"><c:out value="${g.name}" /></span>
+    <c:if test="${not empty g.description}"><span class="gp-desc" title="${fn:escapeXml(g.description)}"><c:out value="${g.description}" /></span></c:if>
+  </span>
+  <span class="gp-amounts">
+    <span><c:choose><c:when test="${not empty g.coverageLimit}">Plafond <ui:amount value="${g.coverageLimit}" /></c:when><c:otherwise>Sans plafond</c:otherwise></c:choose></span>
+    <span><c:choose><c:when test="${not empty g.deductible}">Franchise <ui:amount value="${g.deductible}" /></c:when><c:otherwise>Sans franchise</c:otherwise></c:choose></span>
+  </span>
+</label>

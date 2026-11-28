@@ -262,9 +262,8 @@
 
   /* ---------- Formulaire de contrat : choix des garanties ----------
      La JSP affiche toutes les garanties actives dans [data-gp-all].
-     Ici on les range dans la même liste défilante, sous deux titres collants :
-     celles du type choisi, puis les autres. Les autres sont désactivées, car ContractService
-     refuse une garantie hors du type (une case désactivée n'est pas envoyée). */
+     Ici on ne garde visibles que celles du type choisi (ContractService refuse les autres),
+     dans une liste défilante avec un titre collant, un compteur, et une recherche sur le nom quand il y en a beaucoup. */
   var GP_SEARCH_FROM = 8;   // nombre de garanties à partir duquel la recherche apparaît
 
   function setupGuaranteePicker(picker) {
@@ -283,10 +282,10 @@
     var count = el("span", "gp-count");
     count.setAttribute("aria-live", "polite");
     toolbar.append(search, count);
-    var headType = el("div", "gp-head");
-    var headOther = el("div", "gp-head");
+    var head = el("div", "gp-head");
     var message = el("p", "gp-empty");
     list.before(toolbar);
+    list.prepend(head);
     list.after(message);
 
     var updateCount = function () {
@@ -297,20 +296,20 @@
     var refresh = function () {
       var q = plain(search.value.trim());
       var noType = picker.dataset.typeName === undefined;
-      var seen = { in: 0, out: 0 };
+      var shown = rows.filter(function (r) { return r.dataset.out !== "1"; });
+      var visible = 0;
       rows.forEach(function (r) {
-        var show = !noType && (!q || r.dataset.search.indexOf(q) !== -1);
+        var show = !noType && r.dataset.out !== "1" && (!q || r.dataset.search.indexOf(q) !== -1);
         r.hidden = !show;
-        if (show) seen[r.dataset.group]++;
+        if (show) visible++;
       });
-      headType.hidden = seen.in === 0 && (q || picker.dataset.typeCount !== "0");
-      headOther.hidden = seen.out === 0;
-      search.hidden = noType || rows.length < GP_SEARCH_FROM;
-      count.hidden = noType;
-      list.hidden = noType || (seen.in + seen.out === 0);
-      message.textContent = noType ? "Choisissez d'abord un type d'assurance pour voir ses garanties."
-                                   : "Aucune garantie ne correspond à cette recherche.";
-      message.hidden = !list.hidden;
+      search.hidden = noType || shown.length < GP_SEARCH_FROM;
+      count.hidden = noType || shown.length === 0;
+      list.hidden = visible === 0;
+      if (noType) message.textContent = "Choisissez d'abord un type d'assurance pour voir ses garanties.";
+      else if (shown.length === 0) message.textContent = "Aucune garantie n'est proposée pour ce type d'assurance.";
+      else message.textContent = "Aucune garantie ne correspond à cette recherche.";
+      message.hidden = visible > 0;
       updateCount();
     };
     rows.forEach(function (r) { box(r).addEventListener("change", refresh); });
@@ -319,42 +318,90 @@
 
     return {
       /**
-       * available : ids des garanties du type ; typeName : null si aucun type choisi.
+       * available : ids des garanties du type ; heading : début du titre, ou null si aucun type choisi.
        * keepStale : au chargement, une garantie cochée qui n'est plus proposée par le type reste
-       * cochable (avec un avertissement) pour que l'agent la décoche ; après un changement de type, elle est décochée.
+       * affichée (avec un avertissement) pour que l'agent la décoche ; après un changement de type, elle est décochée.
        */
-      place: function (available, typeName, keepStale) {
+      place: function (available, heading, keepStale) {
+        var typeName = heading;
         if (typeName === null) delete picker.dataset.typeName; else picker.dataset.typeName = typeName;
-        var inType = [], others = [];
+        var n = 0;
         rows.forEach(function (r) {
           var ok = typeName !== null && available.indexOf(r.dataset.guarantee) !== -1;
           var stale = !ok && keepStale && typeName !== null && box(r).checked;
           if (!ok && !stale) box(r).checked = false;
-          box(r).disabled = !ok && !stale;
-          r.dataset.group = ok ? "in" : "out";
-          r.classList.toggle("is-out", !ok && !stale);
+          r.dataset.out = ok || stale ? "0" : "1";
           r.classList.toggle("is-stale", stale);
           var badge = r.querySelector(".gp-stale");
           if (stale && !badge) r.querySelector(".gp-text").appendChild(el("span", "gp-stale", "Plus proposée par ce type : à décocher"));
           if (!stale && badge) badge.remove();
-          r.title = !ok && !stale ? "Non proposée pour ce type d'assurance" : "";
-          (ok ? inType : others).push(r);
+          if (ok) n++;
         });
-        picker.dataset.typeCount = String(inType.length);
-        headType.textContent = inType.length
-          ? "Proposées pour " + typeName + " (" + inType.length + ")"
-          : "Aucune garantie proposée pour " + typeName;
-        headOther.textContent = "Autres garanties (" + others.length + ") · non proposées pour ce type";
-        list.append(headType);
-        inType.forEach(function (r) { list.append(r); });
-        list.append(headOther);
-        others.forEach(function (r) { list.append(r); });
+        head.textContent = heading === null ? "" : heading + " (" + n + ")";
         list.scrollTop = 0;
         search.value = "";
         refresh();
       }
     };
   }
+
+  /* ---------- Formulaire de type d'assurance (admin) : choix des garanties ----------
+     Liste compacte (nom seul, description au survol) avec recherche sur le nom,
+     « Tout cocher / Tout décocher » (sur les garanties affichées) et compteur « N sur M ». */
+  document.querySelectorAll("[data-guarantee-select]").forEach(function (fs) {
+    var list = fs.querySelector("[data-gs-list]");
+    var rows = Array.prototype.slice.call(list.querySelectorAll(".gp-row"));
+    if (!rows.length) { list.hidden = true; return; }
+    var plain = function (s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
+    var box = function (r) { return r.querySelector("input"); };
+    rows.forEach(function (r) { r.dataset.search = plain(r.querySelector(".gp-name").textContent); });
+
+    var toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "btn-link gs-toggle";
+    var search = document.createElement("input");
+    search.type = "search";
+    search.className = "gs-search";
+    search.placeholder = "Rechercher une garantie";
+    search.setAttribute("aria-label", "Rechercher une garantie");
+    var footer = document.createElement("div");
+    footer.className = "gs-footer";
+    var count = document.createElement("span");
+    count.className = "gs-count";
+    count.setAttribute("aria-live", "polite");
+    var empty = document.createElement("p");
+    empty.className = "gp-empty";
+    empty.textContent = "Aucune garantie ne correspond à cette recherche.";
+    footer.append(count, toggle);
+    list.before(search);
+    list.after(empty, footer);
+
+    var visibleRows = function () { return rows.filter(function (r) { return !r.hidden; }); };
+    var refresh = function () {
+      var n = rows.filter(function (r) { return box(r).checked; }).length;
+      count.textContent = n + " sur " + rows.length + (n > 1 ? " sélectionnées" : " sélectionnée");
+      var vis = visibleRows();
+      var allOn = vis.length > 0 && vis.every(function (r) { return box(r).checked; });
+      toggle.textContent = allOn ? "Tout décocher" : "Tout cocher";
+      toggle.hidden = vis.length === 0;
+      list.hidden = vis.length === 0;
+      empty.hidden = vis.length > 0;
+    };
+    search.addEventListener("input", function () {
+      var q = plain(search.value.trim());
+      rows.forEach(function (r) { r.hidden = !!q && r.dataset.search.indexOf(q) === -1; });
+      refresh();
+    });
+    search.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+    toggle.addEventListener("click", function () {
+      var vis = visibleRows();
+      var check = !vis.every(function (r) { return box(r).checked; });
+      vis.forEach(function (r) { box(r).checked = check; });
+      refresh();
+    });
+    rows.forEach(function (r) { box(r).addEventListener("change", refresh); });
+    refresh();
+  });
 
   var selType = document.querySelector("select[data-insurance-type]");
   var gpEl = document.querySelector("[data-guarantee-picker]");
@@ -365,7 +412,7 @@
       var opt = selType.options[selType.selectedIndex];
       var hasType = !!(opt && opt.hasAttribute("data-guarantees"));
       var available = hasType && opt.dataset.guarantees ? opt.dataset.guarantees.split(",") : [];
-      picker.place(available, hasType ? opt.textContent.trim() : null, !prefill);
+      picker.place(available, hasType ? "Proposées pour " + opt.textContent.trim() : null, !prefill);
       // Nouveau type : on coche ses garanties si rien n'est coché
       if (prefill && !gpEl.querySelector('input[name="guaranteeIds"]:checked')) {
         available.forEach(function (id) {

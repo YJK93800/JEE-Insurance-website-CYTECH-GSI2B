@@ -94,9 +94,8 @@
         <c:if test="${not empty errors.status}"><p class="field-error"><c:out value="${errors.status}" /></p></c:if>
 
         <%-- Sans JavaScript : toutes les garanties actives (le service refuse celles hors du type).
-             Avec JavaScript (app.js, data-guarantee-picker) : une liste défilante en deux groupes à titre collant,
-             celles du type choisi (cochables) puis les autres (affichées pour information, non cochables),
-             avec un compteur et une recherche. Les cases gardent le même nom (guaranteeIds). --%>
+             Avec JavaScript (app.js, data-guarantee-picker) : seules les garanties du type choisi restent visibles,
+             dans une liste défilante avec un compteur et une recherche. Les cases gardent le même nom (guaranteeIds). --%>
         <fieldset data-guarantee-picker>
           <legend>Garanties du contrat *</legend>
           <span class="field-help">Seules les garanties proposées par le type d'assurance choisi peuvent être ajoutées.</span>
@@ -107,17 +106,7 @@
               <c:if test="${empty paramValues.guaranteeIds}">
                 <c:forEach items="${contract.guarantees}" var="cg"><c:if test="${cg.id == g.id}"><c:set var="checked" value="true" /></c:if></c:forEach>
               </c:if>
-              <label class="gp-row" data-guarantee="${g.id}">
-                <input type="checkbox" name="guaranteeIds" value="${g.id}" ${checked ? 'checked' : ''}>
-                <span class="gp-text">
-                  <span class="gp-name"><c:out value="${g.name}" /></span>
-                  <c:if test="${not empty g.description}"><span class="gp-desc" title="${fn:escapeXml(g.description)}"><c:out value="${g.description}" /></span></c:if>
-                </span>
-                <span class="gp-amounts">
-                  <span><c:choose><c:when test="${not empty g.coverageLimit}">plafond <ui:amount value="${g.coverageLimit}" /></c:when><c:otherwise>sans plafond</c:otherwise></c:choose></span>
-                  <span><c:choose><c:when test="${not empty g.deductible}">franchise <ui:amount value="${g.deductible}" /></c:when><c:otherwise>sans franchise</c:otherwise></c:choose></span>
-                </span>
-              </label>
+              <%@ include file="/WEB-INF/views/common/guarantee-row.jspf" %>
             </c:forEach>
           </div>
           <c:if test="${not empty errors.guaranteeIds}"><span class="field-error"><c:out value="${errors.guaranteeIds}" /></span></c:if>
