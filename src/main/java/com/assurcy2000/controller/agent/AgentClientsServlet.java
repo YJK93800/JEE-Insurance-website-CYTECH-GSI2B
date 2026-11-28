@@ -7,7 +7,6 @@ import com.assurcy2000.security.UserSession;
 import com.assurcy2000.service.ClientService;
 import com.assurcy2000.service.UserService;
 import com.assurcy2000.service.exceptions.ValidationException;
-import com.assurcy2000.util.FormView;
 import com.assurcy2000.util.RequestParams;
 import com.assurcy2000.util.Validation;
 import com.assurcy2000.util.Views;
@@ -58,7 +57,7 @@ public class AgentClientsServlet extends BaseServlet {
         if (errors.isEmpty()) {
             try {
                 User updated = userService.updateName(user, id, firstName, lastName);
-                UserSession.flash(req, "Nom corrigé : " + updated.getFirstName() + " " + updated.getLastName() + ".", "success");
+                UserSession.success(req, "Nom corrigé : " + updated.getFirstName() + " " + updated.getLastName() + ".");
                 String q = RequestParams.get(req, "q");
                 redirect(req, resp, "/agent/clients?id=" + id
                         + (q.isEmpty() ? "" : "&q=" + URLEncoder.encode(q, StandardCharsets.UTF_8)));
@@ -72,8 +71,7 @@ public class AgentClientsServlet extends BaseServlet {
 
     private void showWithErrors(HttpServletRequest req, HttpServletResponse resp, SessionUser user,
                                 Map<String, String> errors) throws ServletException, IOException {
-        req.setAttribute(FormView.ERRORS, errors);
-        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        rejectForm(req, resp, errors);
         showPage(req, resp, user); // la saisie est réaffichée via param.firstName / param.lastName
     }
 
@@ -82,9 +80,8 @@ public class AgentClientsServlet extends BaseServlet {
         req.setAttribute("clients", clientService.search(user, RequestParams.get(req, "q")));
 
         // ?id=5 : fiche du client (404 si l'id n'est pas celui d'un client)
-        if (!RequestParams.get(req, "id").isBlank()) {
-            req.setAttribute("selection", clientService.getDetail(user, idParam(req, "id")));
-        }
+        Long id = optionalIdParam(req, "id");
+        if (id != null) req.setAttribute("selection", clientService.getDetail(user, id));
         render(req, resp, Views.AGENT_CLIENTS);
     }
 }

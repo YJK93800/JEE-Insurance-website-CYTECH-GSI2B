@@ -7,7 +7,6 @@ import com.assurcy2000.model.Guarantee;
 import com.assurcy2000.security.UserSession;
 import com.assurcy2000.service.GuaranteeService;
 import com.assurcy2000.service.exceptions.ValidationException;
-import com.assurcy2000.util.FormView;
 import com.assurcy2000.util.RequestParams;
 import com.assurcy2000.util.Validation;
 import com.assurcy2000.util.Views;
@@ -31,16 +30,11 @@ import java.util.Map;
 @WebServlet("/agent/guarantees")
 public class AgentGuaranteesServlet extends BaseServlet {
 
-    /** Montant maximal accepté pour le plafond et la franchise (colonnes DECIMAL(12,2)). */
-    static final BigDecimal AMOUNT_MAX = new BigDecimal("100000000");
-
     private final GuaranteeService guaranteeService = new GuaranteeService();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        SessionUser user = user(req);
-        Long id = RequestParams.get(req, "id").isEmpty() ? null : idParam(req, "id"); // ?id=abc -> 404
-        show(req, resp, user, id, Map.of());
+        show(req, resp, user(req), optionalIdParam(req, "id"));
     }
 
     @Override
@@ -55,16 +49,16 @@ public class AgentGuaranteesServlet extends BaseServlet {
 
     private void save(HttpServletRequest req, HttpServletResponse resp, SessionUser user)
             throws ServletException, IOException {
-        Long id = RequestParams.get(req, "id").isEmpty() ? null : idParam(req, "id");
+        Long id = optionalIdParam(req, "id");
 
         // 1. Vérification des saisies par la servlet
         Map<String, String> errors = new LinkedHashMap<>();
         String name = Validation.guaranteeName(RequestParams.get(req, "name"), errors);
         String description = Validation.description(RequestParams.get(req, "description"), errors);
         BigDecimal coverageLimit = Validation.amount(RequestParams.get(req, "coverageLimit"),
-                "coverageLimit", "Le plafond", AMOUNT_MAX, false, errors);
+                "coverageLimit", "Le plafond", Validation.GUARANTEE_AMOUNT_MAX, false, errors);
         BigDecimal deductible = Validation.amount(RequestParams.get(req, "deductible"),
-                "deductible", "La franchise", AMOUNT_MAX, false, errors);
+                "deductible", "La franchise", Validation.GUARANTEE_AMOUNT_MAX, false, errors);
 
         // 2. Le service vérifie le nom unique et franchise <= plafond
         if (errors.isEmpty()) {
@@ -73,35 +67,33 @@ public class AgentGuaranteesServlet extends BaseServlet {
                 Guarantee g = id == null
                         ? guaranteeService.create(user, form)
                         : guaranteeService.update(user, id, form);
-                UserSession.flash(req, "Garantie « " + g.getName() + " » " + (id == null ? "créée." : "enregistrée."),
-                        "success");
+                UserSession.success(req, "Garantie « " + g.getName() + " » " + (id == null ? "créée." : "enregistrée."));
                 redirect(req, resp, "/agent/guarantees");
                 return;
             } catch (ValidationException e) {
                 errors.putAll(e.getErrors());
             }
         }
-        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        show(req, resp, user, id, errors);
+        rejectForm(req, resp, errors);
+        show(req, resp, user, id);
     }
 
     private void delete(HttpServletRequest req, HttpServletResponse resp, SessionUser user) throws IOException {
         Long id = idParam(req, "id");
         try {
             String name = guaranteeService.delete(user, id);
-            UserSession.flash(req, "Garantie « " + name + " » supprimée.", "success");
+            UserSession.success(req, "Garantie « " + name + " » supprimée.");
         } catch (ValidationException e) {
-            UserSession.flash(req, e.getErrors().values().iterator().next(), "error");
+            UserSession.error(req, e.getErrors().values().iterator().next());
         }
         redirect(req, resp, "/agent/guarantees");
     }
 
-    /** id : garantie en cours de modification (null = formulaire de création). */
-    private void show(HttpServletRequest req, HttpServletResponse resp, SessionUser user, Long id,
-                      Map<String, String> errors) throws ServletException, IOException {
+    /** id : garantie en cours de modification (null = formulaire de création). Les erreurs éventuelles sont posées par rejectForm. */
+    private void show(HttpServletRequest req, HttpServletResponse resp, SessionUser user, Long id)
+            throws ServletException, IOException {
         req.setAttribute("guarantees", guaranteeService.listForAgent(user));
         if (id != null) req.setAttribute("guarantee", guaranteeService.get(user, id)); // 404 si inconnue
-        req.setAttribute(FormView.ERRORS, errors);
         render(req, resp, Views.AGENT_GUARANTEES);
     }
 }

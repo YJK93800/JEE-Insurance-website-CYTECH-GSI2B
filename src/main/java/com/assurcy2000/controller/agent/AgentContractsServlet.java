@@ -33,8 +33,8 @@ public class AgentContractsServlet extends BaseServlet {
         SessionUser user = user(req);
 
         // ?id=12 : détail d'un contrat (404 s'il n'existe pas)
-        if (!RequestParams.get(req, "id").isEmpty()) {
-            Long id = idParam(req, "id");
+        Long id = optionalIdParam(req, "id");
+        if (id != null) {
             req.setAttribute("contract", contractService.get(user, id));
             req.setAttribute("renewal", contractService.findRenewal(user, id).orElse(null));
             render(req, resp, Views.AGENT_CONTRACT_DETAIL);
@@ -44,20 +44,12 @@ public class AgentContractsServlet extends BaseServlet {
         // Filtres de recherche : un filtre vide ou invalide est simplement ignoré
         ContractSearchRequest criteria = new ContractSearchRequest(
                 RequestParams.get(req, "q"),
-                statusParam(req, "status"),
+                RequestParams.optionalEnum(req, "status", ContractStatus.class),
                 RequestParams.optionalLong(req, "type"));
 
         req.setAttribute("contracts", contractService.search(user, criteria));
         req.setAttribute("statuses", ContractStatus.values());
         req.setAttribute("insuranceTypes", insuranceTypeService.listAll(user));
         render(req, resp, Views.AGENT_CONTRACTS);
-    }
-
-    private static ContractStatus statusParam(HttpServletRequest req, String name) {
-        try {
-            return ContractStatus.valueOf(RequestParams.get(req, name));
-        } catch (IllegalArgumentException e) {
-            return null; // "" (Tous) ou valeur inconnue
-        }
     }
 }

@@ -12,7 +12,7 @@ import com.assurcy2000.service.PaymentSchedule;
 import com.assurcy2000.service.PaymentService;
 import com.assurcy2000.service.exceptions.NotFoundException;
 import com.assurcy2000.service.exceptions.ValidationException;
-import com.assurcy2000.util.FormView;
+import com.assurcy2000.util.Validation;
 import com.assurcy2000.util.RequestParams;
 import com.assurcy2000.util.Views;
 import jakarta.servlet.ServletException;
@@ -22,7 +22,6 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,7 +41,7 @@ public class AgentPaymentsServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        show(req, resp, user(req), Map.of());
+        show(req, resp, user(req));
     }
 
     @Override
@@ -51,47 +50,33 @@ public class AgentPaymentsServlet extends BaseServlet {
 
         // 1. Vérification des saisies par la servlet
         Map<String, String> errors = new LinkedHashMap<>();
-        Long paymentId = RequestParams.optionalLong(req, "paymentId");
-        if (paymentId == null) errors.put("paymentId", "Choisissez l'échéance à encaisser.");
-
-        PaymentMethod method = null;
-        try {
-            method = PaymentMethod.valueOf(RequestParams.get(req, "paymentMethod"));
-        } catch (IllegalArgumentException e) {
-            errors.put("paymentMethod", "Choisissez le mode de paiement.");
-        }
-
-        LocalDate date = null;
-        String dateText = RequestParams.get(req, "paymentDate");
-        if (dateText.isEmpty()) {
-            errors.put("paymentDate", "La date de paiement est obligatoire.");
-        } else {
-            try {
-                date = LocalDate.parse(dateText);
-            } catch (DateTimeParseException e) {
-                errors.put("paymentDate", "La date de paiement n'est pas valide.");
-            }
-        }
+        Long paymentId = Validation.requiredId(RequestParams.get(req, "paymentId"), "paymentId",
+                "Choisissez l'échéance à encaisser.", errors);
+        PaymentMethod method = RequestParams.optionalEnum(req, "paymentMethod", PaymentMethod.class);
+        if (method == null) errors.put("paymentMethod", "Choisissez le mode de paiement.");
+        LocalDate date = Validation.requiredDate(RequestParams.get(req, "paymentDate"), "paymentDate",
+                "La date de paiement", errors);
 
         // 2. Le service vérifie l'échéance (ni payée ni annulée) et la date (pas dans le futur)
         if (errors.isEmpty()) {
             try {
                 Payment p = paymentService.markPaid(user, paymentId, method, date);
-                UserSession.flash(req, "Paiement de l'échéance du " + frDate(p.getDueDate()) + " enregistré pour "
-                        + p.getContract().getNumber() + ".", "success");
+                UserSession.success(req, "Paiement de l'échéance du " + frDate(p.getDueDate()) + " enregistré pour "
+                        + p.getContract().getNumber() + ".");
                 redirect(req, resp, "/agent/payments?filter=paid");
                 return;
             } catch (ValidationException e) {
                 errors.putAll(e.getErrors());
             }
         }
-        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        show(req, resp, user, errors);
+        rejectForm(req, resp, errors);
+        show(req, resp, user);
     }
 
-    private void show(HttpServletRequest req, HttpServletResponse resp, SessionUser user, Map<String, String> errors)
+    /** Les erreurs éventuelles sont posées par rejectForm. */
+    private void show(HttpServletRequest req, HttpServletResponse resp, SessionUser user)
             throws ServletException, IOException {
-        Long contractId = RequestParams.get(req, "contractId").isEmpty() ? null : idParam(req, "contractId");
+        Long contractId = optionalIdParam(req, "contractId");
         PaymentFilter filter = PaymentFilter.fromParam(RequestParams.get(req, "filter"));
         String q = RequestParams.get(req, "q");
 
@@ -102,7 +87,6 @@ public class AgentPaymentsServlet extends BaseServlet {
         req.setAttribute("filter", filter);
         req.setAttribute("contractId", contractId);
         req.setAttribute("today", paymentService.today());
-        req.setAttribute(FormView.ERRORS, errors);
 
         boolean canWrite = Policy.can(user, Permission.PAYMENT_WRITE);
         req.setAttribute("canWrite", canWrite);

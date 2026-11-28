@@ -6,7 +6,6 @@ import com.assurcy2000.model.ClaimAttachment;
 import com.assurcy2000.model.enums.ClaimStatus;
 import com.assurcy2000.service.ClaimService;
 import com.assurcy2000.service.exceptions.ValidationException;
-import com.assurcy2000.util.FormView;
 import com.assurcy2000.util.RequestParams;
 import com.assurcy2000.util.Validation;
 import com.assurcy2000.util.Views;
@@ -52,11 +51,8 @@ public class AgentClaimsServlet extends BaseServlet {
         String content = null;
         switch (action) {
             case "status" -> {
-                try {
-                    status = ClaimStatus.valueOf(RequestParams.get(req, "status"));
-                } catch (IllegalArgumentException e) {
-                    errors.put("status", "Choisissez le nouveau statut.");
-                }
+                status = RequestParams.optionalEnum(req, "status", ClaimStatus.class);
+                if (status == null) errors.put("status", "Choisissez le nouveau statut.");
             }
             case "indemnify" -> amount = Validation.amount(RequestParams.get(req, "amount"), "amount", "Le montant",
                     Validation.CLAIM_AMOUNT_MAX, true, errors);
@@ -82,8 +78,7 @@ public class AgentClaimsServlet extends BaseServlet {
                 errors.putAll(e.getErrors());
             }
         }
-        req.setAttribute(FormView.ERRORS, errors);
-        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        rejectForm(req, resp, errors);
         showDetail(req, resp, user, id);
     }
 
