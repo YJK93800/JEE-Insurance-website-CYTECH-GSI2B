@@ -88,6 +88,6 @@ public class AgentClaimsServlet extends BaseServlet {
         req.setAttribute("history", claimService.history(user, id));
         req.setAttribute("comments", claimService.comments(user, id));
         req.setAttribute("attachments", claimService.attachments(user, id));
-        render(req, resp, Views.AGENT_CLAIM);
+        render(req, resp, Views.AGENT_CLAIMS);
     }
 }

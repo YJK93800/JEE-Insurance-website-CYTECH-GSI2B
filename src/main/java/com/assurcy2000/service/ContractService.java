@@ -199,12 +199,6 @@ public class ContractService {
         });
     }
 
-    public List<Contract> listByClient(SessionUser actor, Long clientId) {
-        Policy.require(actor, CLIENT_READ);
-        Policy.require(actor, CONTRACT_READ_ALL);
-        return tx.inTransaction(() -> contractDao.findByClient(clientId));
-    }
-
     /** Recherche réservée aux agents et à l'admin (tous les contrats). */
     public List<Contract> search(SessionUser actor, ContractSearchRequest criteria) {
         Policy.require(actor, CONTRACT_READ_ALL);

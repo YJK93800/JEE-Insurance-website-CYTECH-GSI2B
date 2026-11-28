@@ -11,8 +11,4 @@ import com.assurcy2000.model.enums.ContractStatus;
  * @param insuranceTypeId id du type d'assurance
  */
 public record ContractSearchRequest(String keyword, ContractStatus status, Long insuranceTypeId) {
-
-    public static ContractSearchRequest all() {
-        return new ContractSearchRequest(null, null, null);
-    }
 }

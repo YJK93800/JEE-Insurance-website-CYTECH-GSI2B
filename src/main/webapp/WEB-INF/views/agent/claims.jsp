@@ -1,6 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
-<%-- AgentClaimsServlet (Views.AGENT_CLAIMS et Views.AGENT_CLAIM)
+<%-- AgentClaimsServlet (Views.AGENT_CLAIMS : liste et détail)
      GET  /agent/claims[?status=EN_ANALYSE&q=texte]  -> liste : attribut claims List<Claim>
      GET  /agent/claims?id=93                        -> détail : attributs claim Claim, history List<ClaimHistory>
      POST /agent/claims  id, action=status, status=EN_ANALYSE|ACCEPTE|REFUSE  -> ClaimService.changeStatus

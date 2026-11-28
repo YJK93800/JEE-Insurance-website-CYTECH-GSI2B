@@ -2,7 +2,6 @@ package com.assurcy2000.security;
 
 import com.assurcy2000.dto.SessionUser;
 import com.assurcy2000.model.Role;
-import com.assurcy2000.security.UserSession;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 

@@ -33,10 +33,6 @@ public final class UserSession {
         return session.getAttribute(USER) instanceof SessionUser user ? user : null;
     }
 
-    public static boolean isLoggedIn(HttpServletRequest req) {
-        return currentUser(req) != null;
-    }
-
     /**
      * Ouvre la session après une connexion réussie.
      * @return la page mémorisée avant la connexion (ou null), qui est retirée de la session

@@ -26,11 +26,6 @@ public class CsrfFilter implements Filter {
         HttpServletRequest req = (HttpServletRequest) request;
         HttpServletResponse resp = (HttpServletResponse) response;
 
-        if (req.getServletPath().startsWith("/assets")) {
-            chain.doFilter(request, response);
-            return;
-        }
-
         String token = UserSession.csrfToken(req);
 
         if (!SAFE_METHODS.contains(req.getMethod())) {
