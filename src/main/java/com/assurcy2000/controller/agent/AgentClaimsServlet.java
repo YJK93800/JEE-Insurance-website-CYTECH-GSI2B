@@ -40,48 +40,65 @@ public class AgentClaimsServlet extends BaseServlet {
         }
     }
 
+    /**
+     * Une action par formulaire de la page de détail (champ caché "action").
+     * Chaque action vérifie d'abord ses saisies (Validation) puis appelle le service, qui vérifie les droits
+     * et les règles du dossier (transitions, sinistre accepté avant indemnisation).
+     * En cas d'erreur, le détail est réaffiché en 400 avec les messages ; sinon retour au détail.
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         SessionUser user = user(req);
         Long id = idParam(req, "id");
-        String action = RequestParams.get(req, "action");
-
-        // 1. Vérification des saisies par la servlet
         Map<String, String> errors = new LinkedHashMap<>();
-        ClaimStatus status = null;
-        BigDecimal amount = null;
-        String content = null;
-        switch (action) {
-            case "status" -> {
-                status = RequestParams.optionalEnum(req, "status", ClaimStatus.class);
-                if (status == null) errors.put("status", "Choisissez le nouveau statut.");
-            }
-            case "indemnify" -> amount = Validation.amount(RequestParams.get(req, "amount"), "amount", "Le montant",
-                    Validation.CLAIM_AMOUNT_MAX, true, errors);
-            case "comment" -> content = Validation.comment(RequestParams.get(req, "content"), errors);
-            default -> errors.put("action", "Action inconnue.");
-        }
-
-        // 2. Le service vérifie les droits et les règles du dossier (transitions, sinistre accepté avant indemnisation)
-        if (errors.isEmpty()) {
-            try {
-                switch (action) {
-                    case "status" -> claimService.changeStatus(user, id, status);
-                    case "indemnify" -> claimService.indemnify(user, id, amount);
-                    default -> {
-                        claimService.addComment(user, id, content);
-                        redirect(req, resp, "/agent/claims?id=" + id + "#comments");
-                        return;
-                    }
+        String anchor; // partie de la page où revenir après l'action
+        try {
+            anchor = switch (RequestParams.get(req, "action")) {
+                case "status" -> changeStatus(req, user, id, errors);
+                case "indemnify" -> indemnify(req, user, id, errors);
+                case "comment" -> addComment(req, user, id, errors);
+                default -> {
+                    errors.put("action", "Action inconnue.");
+                    yield null;
                 }
-                redirect(req, resp, "/agent/claims?id=" + id);
-                return;
-            } catch (ValidationException e) {
-                errors.putAll(e.getErrors());
-            }
+            };
+        } catch (ValidationException e) {
+            errors.putAll(e.getErrors());
+            anchor = null;
+        }
+        if (errors.isEmpty()) {
+            redirect(req, resp, "/agent/claims?id=" + id + anchor);
+            return;
         }
         rejectForm(req, resp, errors);
         showDetail(req, resp, user, id);
+    }
+
+    // Chaque action renvoie l'ancre de retour, ou null sans appeler le service si la saisie est invalide.
+
+    private String changeStatus(HttpServletRequest req, SessionUser user, Long id, Map<String, String> errors) {
+        ClaimStatus status = RequestParams.optionalEnum(req, "status", ClaimStatus.class);
+        if (status == null) {
+            errors.put("status", "Choisissez le nouveau statut.");
+            return null;
+        }
+        claimService.changeStatus(user, id, status);
+        return "";
+    }
+
+    private String indemnify(HttpServletRequest req, SessionUser user, Long id, Map<String, String> errors) {
+        BigDecimal amount = Validation.amount(RequestParams.get(req, "amount"), "amount", "Le montant",
+                Validation.CLAIM_AMOUNT_MAX, true, errors);
+        if (amount == null) return null;
+        claimService.indemnify(user, id, amount);
+        return "";
+    }
+
+    private String addComment(HttpServletRequest req, SessionUser user, Long id, Map<String, String> errors) {
+        String content = Validation.comment(RequestParams.get(req, "content"), errors);
+        if (errors.containsKey("content")) return null;
+        claimService.addComment(user, id, content);
+        return "#comments";
     }
 
     private void showDetail(HttpServletRequest req, HttpServletResponse resp, SessionUser user, Long id)
