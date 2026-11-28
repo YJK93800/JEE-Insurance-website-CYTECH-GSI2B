@@ -202,7 +202,7 @@ class ValidationTest {
         assertEquals("La date du sinistre est obligatoire.", errors.get("claimDate"));
         errors.clear();
         assertNull(Validation.claimDate("31/12/2025", errors));
-        assertEquals("La date n'est pas valide.", errors.get("claimDate"));
+        assertEquals("La date du sinistre n'est pas valide.", errors.get("claimDate"));
     }
 
     @Test

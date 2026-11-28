@@ -53,7 +53,7 @@ class ClientGuaranteesTest {
                         .toList();
             }
         };
-        service = new ContractService(dao, DIRECT);
+        service = TestContractServices.withContracts(dao, DIRECT);
     }
 
     @Test

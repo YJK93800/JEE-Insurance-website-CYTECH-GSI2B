@@ -70,7 +70,7 @@ class PaymentServiceTest {
             @Override public User getReference(Long id) { return agentUser; }
         };
         Clock clock = Clock.fixed(TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
-        service = new PaymentService(payments, new ContractService(contractDao, DIRECT), userDao, DIRECT, clock);
+        service = new PaymentService(payments, TestContractServices.withContracts(contractDao, DIRECT), userDao, DIRECT, clock);
 
         agent = SessionUser.from(agentUser);
         admin = SessionUser.from(adminUser);

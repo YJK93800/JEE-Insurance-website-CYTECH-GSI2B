@@ -64,7 +64,7 @@ class ClaimHistoryTest {
             @Override public Optional<Claim> findById(Long id) { return Optional.of(claim).filter(c -> c.getId().equals(id)); }
             @Override public Claim save(Claim c) { claim = c; return c; }
             @Override public Claim update(Claim c) { return c; }
-            @Override public boolean existsByNumber(String n) { return false; }
+            @Override public Optional<String> findMaxNumberWithPrefix(String prefix) { return Optional.empty(); }
         };
         ClaimHistoryDao historyDao = new ClaimHistoryDao() {
             @Override public ClaimHistory save(ClaimHistory h) { history.add(h); return h; }
@@ -84,8 +84,8 @@ class ClaimHistoryTest {
 
     @Test
     void declarationIsRecordedWithoutPreviousStatus() {
-        service.declare(client, new DeclareClaimRequest("100", LocalDate.now().minusDays(1).toString(),
-                "VOL", "Vélo volé devant la maison", "500"));
+        service.declare(client, new DeclareClaimRequest(100L, LocalDate.now().minusDays(1),
+                ClaimType.VOL, "Vélo volé devant la maison", new BigDecimal("500")));
         assertEquals(1, history.size());
         ClaimHistory h = history.get(0);
         assertNull(h.getOldStatus());
@@ -97,7 +97,7 @@ class ClaimHistoryTest {
     @Test
     void invalidDeclarationRecordsNothing() {
         assertThrows(ValidationException.class, () -> service.declare(client,
-                new DeclareClaimRequest("100", "pas une date", "VOL", "court", "-1")));
+                new DeclareClaimRequest(100L, null, ClaimType.VOL, "court", new BigDecimal("-1"))));
         assertTrue(history.isEmpty());
     }
 
@@ -105,7 +105,7 @@ class ClaimHistoryTest {
     void eachAgentStepIsRecordedInOrder() {
         service.changeStatus(agent, 50L, ClaimStatus.EN_ANALYSE);
         service.changeStatus(agent, 50L, ClaimStatus.ACCEPTE);
-        service.indemnify(agent, 50L, "250");
+        service.indemnify(agent, 50L, new BigDecimal("250"));
 
         assertEquals(3, history.size());
         assertEquals(ClaimStatus.DECLARE, history.get(0).getOldStatus());

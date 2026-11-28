@@ -36,7 +36,7 @@ class FakePaymentDao extends PaymentDao {
         return rows.stream().filter(p -> p.getContract().getClient().getId().equals(clientId)).toList();
     }
     @Override public List<Payment> findUnpaidDueUntil(LocalDate until) {
-        return rows.stream().filter(PaymentSchedule::isUnpaid).filter(p -> !p.getDueDate().isAfter(until))
+        return rows.stream().filter(p -> p.getStatus().isUnpaid()).filter(p -> !p.getDueDate().isAfter(until))
                 .sorted(Comparator.comparing(Payment::getDueDate)).toList();
     }
     @Override public int markOverdue(LocalDate today) {

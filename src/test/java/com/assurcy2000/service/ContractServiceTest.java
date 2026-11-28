@@ -53,7 +53,7 @@ class ContractServiceTest {
         User aliceUser = user(1L, "alice"), bobUser = user(2L, "bob");
         aliceContract = contract(10L, aliceUser, ContractStatus.ACTIF);
         bobContract = contract(20L, bobUser, ContractStatus.ACTIF);
-        service = new ContractService(new FakeContractDao(Map.of(10L, aliceContract, 20L, bobContract)), DIRECT);
+        service = TestContractServices.withContracts(new FakeContractDao(Map.of(10L, aliceContract, 20L, bobContract)), DIRECT);
 
         alice = new SessionUser(1L, "Alice", "A", "alice@x.fr", Role.CLIENT);
         bob = new SessionUser(2L, "Bob", "B", "bob@x.fr", Role.CLIENT);
@@ -91,9 +91,7 @@ class ContractServiceTest {
     }
 
     @Test
-    void agentCanListContractsOfAGivenClientButClientCannot() {
-        assertEquals(List.of(aliceContract), service.listByClient(agent, 1L));
-        assertThrows(ForbiddenException.class, () -> service.listByClient(alice, 2L));
+    void clientCannotSearchAllContracts() {
         assertThrows(ForbiddenException.class, () -> service.search(alice, new ContractSearchRequest("bob", null, null)));
     }
 

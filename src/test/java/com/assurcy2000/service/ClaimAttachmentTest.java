@@ -24,6 +24,7 @@ import com.assurcy2000.service.exceptions.ForbiddenException;
 import com.assurcy2000.service.exceptions.NotFoundException;
 import com.assurcy2000.service.exceptions.ValidationException;
 import com.assurcy2000.util.AttachmentStorage;
+import com.assurcy2000.util.Validation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -82,7 +83,7 @@ class ClaimAttachmentTest {
                 try { claim = withId(c, 51L); } catch (Exception e) { throw new RuntimeException(e); }
                 return claim;
             }
-            @Override public boolean existsByNumber(String n) { return false; }
+            @Override public Optional<String> findMaxNumberWithPrefix(String prefix) { return Optional.empty(); }
         };
         ClaimAttachmentDao attachmentDao = new ClaimAttachmentDao() {
             @Override public ClaimAttachment save(ClaimAttachment a) {
@@ -208,17 +209,17 @@ class ClaimAttachmentTest {
 
     @Test
     void displayedNameIsCleaned() {
-        assertEquals("constat.pdf", ClaimService.cleanFileName("/home/alice/constat.pdf"));
-        assertEquals("ab.pdf", ClaimService.cleanFileName("a\u0000b.pdf"));
-        assertEquals("fichier", ClaimService.cleanFileName("   "));
-        assertEquals(255, ClaimService.cleanFileName("x".repeat(300) + ".pdf").length());
+        assertEquals("constat.pdf", Validation.fileName("/home/alice/constat.pdf"));
+        assertEquals("ab.pdf", Validation.fileName("a\u0000b.pdf"));
+        assertEquals("fichier", Validation.fileName("   "));
+        assertEquals(255, Validation.fileName("x".repeat(300) + ".pdf").length());
     }
 
     // ---- outils ----
 
     private DeclareClaimRequest validRequest() {
-        return new DeclareClaimRequest("100", LocalDate.now().minusDays(1).toString(), "VOL",
-                "Vélo volé devant la maison", "500");
+        return new DeclareClaimRequest(100L, LocalDate.now().minusDays(1), ClaimType.VOL,
+                "Vélo volé devant la maison", new BigDecimal("500"));
     }
 
     private static UploadedFile file(String name, byte[] content) {
