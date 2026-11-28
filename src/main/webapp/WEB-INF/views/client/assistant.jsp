@@ -1,11 +1,12 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
-<%-- GET  /client/assistant[?q=question]  -> cette vue — PAS ENCORE DE SERVLET
+<%-- GET  /client/assistant[?q=question]  -> cette vue (AssistantServlet)
      POST /client/assistant/message (JSON {"message": "..."} ) -> AssistantServlet
           répond {"reply": "..."} ou {"error": "..."}.
           C'est la servlet qui appelle l'API d'IA avec les données du client : la clé d'API reste côté serveur.
-     Attributs attendus : contractCount, guaranteeCount, claimCount, paymentCount (int)
-                          referentAgent User (peut être null) --%>
+     Attribut attendu : overview (record AssistantService.Overview, lu directement par l'EL)
+                          contractCount, guaranteeCount, claimCount, paymentCount (int)
+                          referentAgent Map firstName / lastName / email (peut être null) --%>
 <c:set var="title" value="Assistant IA" />
 <!DOCTYPE html>
 <html lang="fr">
@@ -50,17 +51,17 @@
             <h2 id="h-ctx">Ce que l'assistant consulte</h2>
             <p class="small muted">Uniquement les données de votre compte, envoyées avec votre question.</p>
             <div class="stack small">
-              <div class="between"><span>Contrats</span><span class="strong">${contractCount}</span></div>
-              <div class="between"><span>Garanties</span><span class="strong">${guaranteeCount}</span></div>
-              <div class="between"><span>Sinistres</span><span class="strong">${claimCount}</span></div>
-              <div class="between"><span>Paiements</span><span class="strong">${paymentCount}</span></div>
+              <div class="between"><span>Contrats</span><span class="strong">${overview.contractCount}</span></div>
+              <div class="between"><span>Garanties</span><span class="strong">${overview.guaranteeCount}</span></div>
+              <div class="between"><span>Sinistres</span><span class="strong">${overview.claimCount}</span></div>
+              <div class="between"><span>Paiements</span><span class="strong">${overview.paymentCount}</span></div>
             </div>
           </section>
-          <c:if test="${not empty referentAgent}">
+          <c:if test="${not empty overview.referentAgent}">
             <section class="card dark" aria-labelledby="h-help">
               <h2 id="h-help">Besoin d'un humain ?</h2>
-              <p class="small muted">Votre agent <c:out value="${referentAgent.firstName} ${referentAgent.lastName}" /> répond sous 48 h ouvrées.</p>
-              <a class="btn btn-primary" href="mailto:${fn:escapeXml(referentAgent.email)}">Écrire à mon agent</a>
+              <p class="small muted">Votre agent <c:out value="${overview.referentAgent.firstName} ${overview.referentAgent.lastName}" /> répond sous 48 h ouvrées.</p>
+              <a class="btn btn-primary" href="mailto:${fn:escapeXml(overview.referentAgent.email)}">Écrire à mon agent</a>
             </section>
           </c:if>
         </aside>
