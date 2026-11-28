@@ -14,6 +14,7 @@
 
         <!-- Pool de connexions intégré : suffisant pour le développement -->
         <property name="hibernate.connection.pool_size">10</property>
+        <!-- Mettre show_sql à true pour voir le SQL dans la console (format_sql le met en forme) -->
         <property name="hibernate.show_sql">false</property>
         <!-- Une session par thread : indispensable pour getCurrentSession() dans les DAO -->
         <property name="hibernate.current_session_context_class">thread</property>
