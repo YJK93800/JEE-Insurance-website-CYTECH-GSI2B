@@ -21,19 +21,20 @@ import com.assurcy2000.service.exceptions.NotFoundException;
 import com.assurcy2000.service.exceptions.ValidationException;
 
 import java.time.LocalDate;
-import java.time.Year;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static com.assurcy2000.security.Permission.*;
 public class ContractService {
 
-    /** Numéros de contrat : CTR-<année>-<compteur sur 4 chiffres>, ex. CTR-2026-0001. */
+    /** Numéros de contrat : CTR-<année>-<compteur sur 4 chiffres>, ex. CTR-2026-0001 (voir ReferenceNumbers). */
     static final String NUMBER_PREFIX = "CTR-";
+    static final int NUMBER_DIGITS = 4;
 
     private final ContractDao contractDao;
     private final UserDao userDao;
@@ -102,7 +103,7 @@ public class ContractService {
             Contract contract = contractDao.findById(id)
                     .orElseThrow(() -> new NotFoundException("Contrat introuvable."));
 
-            if (contract.getStatus() == ContractStatus.RESILIE || contract.getStatus() == ContractStatus.EXPIRE) {
+            if (!contract.getStatus().isInForce()) {
                 throw new ValidationException(Map.of("status",
                         "Un contrat " + contract.getStatus().getLabel().toLowerCase() + " ne peut plus être modifié."));
             }
@@ -143,10 +144,7 @@ public class ContractService {
 
     /** Les garanties choisies, à condition qu'elles soient toutes proposées par le type (sinon erreur sur le formulaire). */
     private Set<Guarantee> guaranteesOfType(InsuranceType type, Set<Long> guaranteeIds) {
-        Set<Guarantee> guarantees = new HashSet<>();
-        for (Guarantee g : guaranteeDao.findByInsuranceType(type.getId())) {
-            if (guaranteeIds.contains(g.getId())) guarantees.add(g);
-        }
+        Set<Guarantee> guarantees = offeredBy(type, guaranteeIds);
         if (guarantees.size() != guaranteeIds.size()) {
             throw new ValidationException(Map.of("guaranteeIds",
                     "Certaines garanties choisies ne sont pas proposées pour « " + type.getName() + " »."));
@@ -154,13 +152,18 @@ public class ContractService {
         return guarantees;
     }
 
-    /** Numéro suivant de l'année en cours ; la contrainte UNIQUE sur contrat.numero protège des doublons. */
+    /** Parmi les garanties guaranteeIds, celles que le type propose (les autres sont ignorées). */
+    private Set<Guarantee> offeredBy(InsuranceType type, Set<Long> guaranteeIds) {
+        Set<Guarantee> guarantees = new HashSet<>();
+        for (Guarantee g : guaranteeDao.findByInsuranceType(type.getId())) {
+            if (guaranteeIds.contains(g.getId())) guarantees.add(g);
+        }
+        return guarantees;
+    }
+
+    /** Numéro suivant de l'année en cours, ex. CTR-2026-0001. */
     private String nextNumber() {
-        String prefix = NUMBER_PREFIX + Year.now().getValue() + "-";
-        int next = contractDao.findMaxNumberWithPrefix(prefix)
-                .map(n -> Integer.parseInt(n.substring(prefix.length())) + 1)
-                .orElse(1);
-        return prefix + String.format("%04d", next);
+        return ReferenceNumbers.next(NUMBER_PREFIX, NUMBER_DIGITS, contractDao::findMaxNumberWithPrefix);
     }
 
     /**
@@ -171,14 +174,18 @@ public class ContractService {
         return tx.inTransaction(() -> contractDao.findByClient(actor.id()));
     }
 
-    /** Statuts des contrats dont le client voit les garanties : en cours ou sur le point de démarrer. */
-    public static final List<ContractStatus> IN_FORCE =
-            List.of(ContractStatus.ACTIF, ContractStatus.SUSPENDU, ContractStatus.EN_ATTENTE);
-
     /** Page « Mes garanties » : les contrats en cours du client connecté, avec leurs garanties. */
     public List<Contract> listOwnWithGuarantees(SessionUser actor) {
         Policy.require(actor, CONTRACT_READ_OWN);
-        return tx.inTransaction(() -> contractDao.findByClientWithGuarantees(actor.id(), IN_FORCE));
+        return tx.inTransaction(() -> contractDao.findByClientWithGuarantees(actor.id(), ContractStatus.IN_FORCE));
+    }
+
+    /** Contrats actifs du client connecté : ceux sur lesquels il peut déclarer un sinistre. */
+    public List<Contract> listOwnActive(SessionUser actor) {
+        Policy.require(actor, CONTRACT_READ_OWN);
+        return tx.inTransaction(() -> contractDao.findByClient(actor.id()).stream()
+                .filter(c -> c.getStatus() == ContractStatus.ACTIF)
+                .toList());
     }
 
     /**
@@ -222,7 +229,7 @@ public class ContractService {
         Policy.require(actor, CONTRACT_WRITE);
         return tx.inTransaction(() -> {
             Contract contract = get(actor, id);
-            if (contract.getStatus() != ContractStatus.EN_ATTENTE && contract.getStatus() != ContractStatus.SUSPENDU) {
+            if (!contract.getStatus().isActivatable()) {
                 throw new ValidationException(Map.of("status", "Seul un contrat en attente ou suspendu peut être activé."));
             }
             if (contract.getEndDate().isBefore(LocalDate.now())) {
@@ -243,7 +250,7 @@ public class ContractService {
         Policy.require(actor, CONTRACT_WRITE);
         return tx.inTransaction(() -> {
             Contract contract = get(actor, id);
-            if (!isTerminable(contract)) {
+            if (!contract.getStatus().isInForce()) {
                 throw new ValidationException(Map.of("status", "Ce contrat est déjà résilié ou expiré."));
             }
             if (date.isBefore(contract.getStartDate()) || date.isAfter(contract.getEndDate())) {
@@ -258,12 +265,6 @@ public class ContractService {
         });
     }
 
-    public static boolean isTerminable(Contract contract) {
-        return contract.getStatus() == ContractStatus.EN_ATTENTE
-                || contract.getStatus() == ContractStatus.ACTIF
-                || contract.getStatus() == ContractStatus.SUSPENDU;
-    }
-
     /**
      * Renouvelle un contrat actif ou expiré : nouveau contrat EN_ATTENTE pour la période suivante
      * (début = lendemain de la fin, durée 1 an), même client, type, prime et garanties encore proposées.
@@ -273,7 +274,7 @@ public class ContractService {
         Policy.require(actor, CONTRACT_WRITE);
         return tx.inTransaction(() -> {
             Contract previous = get(actor, id);
-            if (previous.getStatus() != ContractStatus.ACTIF && previous.getStatus() != ContractStatus.EXPIRE) {
+            if (!previous.getStatus().isRenewable()) {
                 throw new ValidationException(Map.of("status", "Seul un contrat actif ou expiré peut être renouvelé."));
             }
             contractDao.findRenewalOf(previous.getId()).ifPresent(r -> {
@@ -287,10 +288,8 @@ public class ContractService {
             }
 
             // Garanties de l'ancien contrat encore proposées par le type
-            Set<Guarantee> guarantees = new HashSet<>();
-            for (Guarantee g : guaranteeDao.findByInsuranceType(type.getId())) {
-                if (previous.getGuarantees().contains(g)) guarantees.add(g);
-            }
+            Set<Long> previousIds = previous.getGuarantees().stream().map(Guarantee::getId).collect(Collectors.toSet());
+            Set<Guarantee> guarantees = offeredBy(type, previousIds);
 
             LocalDate start = previous.getEndDate().plusDays(1);
             Contract renewal = new Contract(nextNumber(), start, start.plusYears(1).minusDays(1),
@@ -318,7 +317,7 @@ public class ContractService {
         Policy.require(actor, CONTRACT_WRITE);
         return tx.inTransaction(() -> {
             Contract contract = get(actor, id); // réutilise la transaction en cours
-            if (contract.getStatus() != ContractStatus.ACTIF) {
+            if (!contract.getStatus().isSuspendable()) {
                 throw new ValidationException(Map.of("status", "Seul un contrat actif peut être suspendu."));
             }
             contract.setStatus(ContractStatus.SUSPENDU);
