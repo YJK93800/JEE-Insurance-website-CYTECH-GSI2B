@@ -40,13 +40,8 @@ public class AssistantServlet extends BaseServlet {
             resp.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
             return;
         }
-        SessionUser user = user(req);
-        AssistantService.Overview overview = assistant.overview(user);
-        req.setAttribute("contractCount", overview.contractCount());
-        req.setAttribute("guaranteeCount", overview.guaranteeCount());
-        req.setAttribute("claimCount", overview.claimCount());
-        req.setAttribute("paymentCount", overview.paymentCount());
-        req.setAttribute("referentAgent", overview.referentAgent());
+        // Record lu tel quel par la JSP (EL 6, Tomcat 11) : ${overview.contractCount}…
+        req.setAttribute("overview", assistant.overview(user(req)));
         render(req, resp, Views.CLIENT_ASSISTANT);
     }
 
