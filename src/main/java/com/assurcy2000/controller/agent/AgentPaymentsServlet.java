@@ -8,7 +8,6 @@ import com.assurcy2000.model.enums.PaymentMethod;
 import com.assurcy2000.security.Permission;
 import com.assurcy2000.security.Policy;
 import com.assurcy2000.security.UserSession;
-import com.assurcy2000.service.PaymentSchedule;
 import com.assurcy2000.service.PaymentService;
 import com.assurcy2000.service.exceptions.NotFoundException;
 import com.assurcy2000.service.exceptions.ValidationException;
@@ -100,7 +99,7 @@ public class AgentPaymentsServlet extends BaseServlet {
             if (wanted != null && payable.stream().noneMatch(p -> p.getId().equals(wanted))) {
                 try {
                     Payment p = paymentService.get(user, wanted);
-                    if (PaymentSchedule.isUnpaid(p)) payable.add(0, p);
+                    if (p.getStatus().isUnpaid()) payable.add(0, p);
                 } catch (NotFoundException ignored) {
                     // id inconnu : rien à pré-sélectionner
                 }

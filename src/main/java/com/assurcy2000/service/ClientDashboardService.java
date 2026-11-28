@@ -9,9 +9,7 @@ import com.assurcy2000.dto.SessionUser;
 import com.assurcy2000.model.Claim;
 import com.assurcy2000.model.Contract;
 import com.assurcy2000.model.Payment;
-import com.assurcy2000.model.enums.ClaimStatus;
 import com.assurcy2000.model.enums.ContractStatus;
-import com.assurcy2000.model.enums.PaymentStatus;
 import com.assurcy2000.persistence.HibernateTransactionRunner;
 import com.assurcy2000.persistence.TransactionRunner;
 import org.hibernate.Hibernate;
@@ -77,13 +75,13 @@ public class ClientDashboardService {
                     .map(Contract::getPremium)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            int open = (int) claims.stream().filter(ClientDashboardService::isOpen).count();
+            int open = (int) claims.stream().filter(c -> c.getStatus().isOpen()).count();
             Claim lastClaim = claims.stream()
                     .max(Comparator.comparing(Claim::getDeclaredAt, Comparator.nullsFirst(Comparator.naturalOrder())))
                     .orElse(null);
 
             Payment next = payments.stream()
-                    .filter(p -> p.getStatus() == PaymentStatus.EN_ATTENTE || p.getStatus() == PaymentStatus.EN_RETARD)
+                    .filter(p -> p.getStatus().isUnpaid())
                     .min(Comparator.comparing(Payment::getDueDate))
                     .orElse(null);
             List<Payment> recent = payments.stream()
@@ -105,9 +103,5 @@ public class ClientDashboardService {
 
     private static int count(List<Contract> contracts, ContractStatus status) {
         return (int) contracts.stream().filter(c -> c.getStatus() == status).count();
-    }
-
-    private static boolean isOpen(Claim c) {
-        return c.getStatus() != ClaimStatus.REFUSE && c.getStatus() != ClaimStatus.INDEMNISE;
     }
 }

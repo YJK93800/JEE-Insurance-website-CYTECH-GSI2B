@@ -41,7 +41,7 @@ public enum PaymentFilter {
     }
 
     public boolean accepts(Payment p, LocalDate today) {
-        boolean unpaid = p.getStatus() == PaymentStatus.EN_ATTENTE || p.getStatus() == PaymentStatus.EN_RETARD;
+        boolean unpaid = p.getStatus().isUnpaid();
         boolean dueNow = !p.getDueDate().isAfter(today);
         return switch (this) {
             case HISTORY -> !unpaid || dueNow;

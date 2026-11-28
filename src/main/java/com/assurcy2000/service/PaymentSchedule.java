@@ -64,7 +64,7 @@ public class PaymentSchedule {
         Set<LocalDate> covered = new HashSet<>();
 
         for (Payment p : paymentDao.findByContract(contract.getId())) {
-            boolean unpaid = isUnpaid(p);
+            boolean unpaid = p.getStatus().isUnpaid();
             if (unpaid && !wanted.contains(p.getDueDate())) {
                 paymentDao.delete(p);
                 continue;
@@ -90,17 +90,12 @@ public class PaymentSchedule {
     public int cancelAfter(Contract contract, LocalDate terminationDate) {
         int cancelled = 0;
         for (Payment p : paymentDao.findByContract(contract.getId())) {
-            if (isUnpaid(p) && p.getDueDate().isAfter(terminationDate)) {
+            if (p.getStatus().isUnpaid() && p.getDueDate().isAfter(terminationDate)) {
                 p.setStatus(PaymentStatus.ANNULE);
                 cancelled++;
             }
         }
         return cancelled;
-    }
-
-    /** Échéance encore à payer : EN_ATTENTE ou EN_RETARD. */
-    public static boolean isUnpaid(Payment p) {
-        return p.getStatus() == PaymentStatus.EN_ATTENTE || p.getStatus() == PaymentStatus.EN_RETARD;
     }
 
     private static boolean hasPremium(Contract contract) {

@@ -13,8 +13,6 @@ public class PaymentDao extends BaseDao<Payment, Long> {
     /** Le contrat et son client sont chargés : les pages affichent le numéro de contrat et le nom du client. */
     private static final String SELECT = "select p from Payment p join fetch p.contract c join fetch c.client cl";
 
-    private static final List<PaymentStatus> UNPAID = List.of(PaymentStatus.EN_ATTENTE, PaymentStatus.EN_RETARD);
-
     public PaymentDao() { super(Payment.class); }
 
     @Override
@@ -46,7 +44,7 @@ public class PaymentDao extends BaseDao<Payment, Long> {
     public List<Payment> findUnpaidDueUntil(LocalDate until) {
         return query(s -> s.createQuery(
                 SELECT + " where p.status in :unpaid and p.dueDate <= :until order by p.dueDate, c.number", Payment.class)
-                .setParameter("unpaid", UNPAID)
+                .setParameter("unpaid", PaymentStatus.UNPAID)
                 .setParameter("until", until)
                 .getResultList());
     }

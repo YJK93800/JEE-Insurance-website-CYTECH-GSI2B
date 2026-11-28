@@ -13,6 +13,7 @@ import com.assurcy2000.model.Contract;
 import com.assurcy2000.model.Guarantee;
 import com.assurcy2000.model.Payment;
 import com.assurcy2000.model.User;
+import com.assurcy2000.model.enums.ContractStatus;
 import com.assurcy2000.model.enums.MessageRole;
 import com.assurcy2000.model.enums.PaymentStatus;
 import com.assurcy2000.persistence.HibernateTransactionRunner;
@@ -75,7 +76,7 @@ public class AssistantService {
         return tx.inTransaction(() -> {
             List<Contract> contracts = contractDao.findByClient(actor.id());
             Set<Long> guaranteeIds = new HashSet<>();
-            for (Contract c : contractDao.findByClientWithGuarantees(actor.id(), ContractService.IN_FORCE)) {
+            for (Contract c : contractDao.findByClientWithGuarantees(actor.id(), ContractStatus.IN_FORCE)) {
                 for (Guarantee g : c.getGuarantees()) guaranteeIds.add(g.getId());
             }
             return new Overview(contracts.size(), guaranteeIds.size(),
@@ -207,7 +208,7 @@ public class AssistantService {
         sb.append("\nPAIEMENTS\n");
         List<Payment> payments = paymentDao.findByClient(clientId);
         List<Payment> unpaid = payments.stream()
-                .filter(p -> p.getStatus() == PaymentStatus.EN_ATTENTE || p.getStatus() == PaymentStatus.EN_RETARD)
+                .filter(p -> p.getStatus().isUnpaid())
                 .sorted(Comparator.comparing(Payment::getDueDate))
                 .limit(MAX_UNPAID)
                 .toList();

@@ -38,7 +38,7 @@ public class ContractActionServlet extends BaseServlet {
             return;
         }
         Contract contract = contractService.get(user(req), idParam(req, "id"));
-        if (!ContractService.isTerminable(contract)) {
+        if (!contract.getStatus().isInForce()) {
             UserSession.error(req, "Le contrat " + contract.getNumber() + " est déjà résilié ou expiré.");
             redirect(req, resp, "/agent/contracts");
             return;
