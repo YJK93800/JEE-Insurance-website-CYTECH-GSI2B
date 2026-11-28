@@ -1,8 +1,8 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
 <%-- GET /client/dashboard — ClientDashboardServlet
-     Attributs attendus :
-       contracts            List<Contract>  (les 3 plus récents, avec insuranceType et guarantees chargés)
+     Attribut attendu : dashboard (record ClientDashboard, lu directement par l'EL : ${dashboard.lastClaim}…)
+       recentContracts      List<Contract>  (les 3 plus récents, avec insuranceType et guarantees chargés)
        contractCount        int             activeContractCount int   pendingContractCount int
        totalPremiums        BigDecimal      somme des primes mensuelles des contrats actifs
        openClaimCount       int             lastClaim   Claim (peut être null, avec contract.insuranceType chargé)
@@ -31,11 +31,11 @@
 
       <%@ include file="/WEB-INF/views/common/flash.jspf" %>
 
-      <c:if test="${not empty nextPayment}">
+      <c:if test="${not empty dashboard.nextPayment}">
         <div class="alert alert-warn" role="status">
-          <span><strong>Échéance le <ui:date value="${nextPayment.dueDate}" /></strong>
-            · <c:out value="${nextPayment.contract.insuranceType.name}" /> <c:out value="${nextPayment.contract.number}" />
-            · <ui:amount value="${nextPayment.amount}" /></span>
+          <span><strong>Échéance le <ui:date value="${dashboard.nextPayment.dueDate}" /></strong>
+            · <c:out value="${dashboard.nextPayment.contract.insuranceType.name}" /> <c:out value="${dashboard.nextPayment.contract.number}" />
+            · <ui:amount value="${dashboard.nextPayment.amount}" /></span>
           <a href="${ctx}/client/payments?filter=due">Voir l'échéancier</a>
         </div>
       </c:if>
@@ -43,22 +43,22 @@
       <section class="grid-3" aria-label="Résumé">
         <div class="kpi">
           <span class="kpi-label">Contrats actifs</span>
-          <span class="kpi-value">${activeContractCount} <small>/ ${contractCount}</small></span>
-          <span class="kpi-sub">${pendingContractCount} contrat(s) en attente de validation</span>
+          <span class="kpi-value">${dashboard.activeContractCount} <small>/ ${dashboard.contractCount}</small></span>
+          <span class="kpi-sub">${dashboard.pendingContractCount} contrat(s) en attente de validation</span>
         </div>
         <div class="kpi">
           <span class="kpi-label">Sinistres en cours</span>
-          <span class="kpi-value">${openClaimCount}</span>
+          <span class="kpi-value">${dashboard.openClaimCount}</span>
           <span class="kpi-sub">
             <c:choose>
-              <c:when test="${not empty lastClaim}"><c:out value="${lastClaim.number}" /> · <ui:status value="${lastClaim.status}" /></c:when>
+              <c:when test="${not empty dashboard.lastClaim}"><c:out value="${dashboard.lastClaim.number}" /> · <ui:status value="${dashboard.lastClaim.status}" /></c:when>
               <c:otherwise>Aucun sinistre déclaré</c:otherwise>
             </c:choose>
           </span>
         </div>
         <div class="kpi">
           <span class="kpi-label">Total des primes / mois</span>
-          <span class="kpi-value"><ui:amount value="${totalPremiums}" /></span>
+          <span class="kpi-value"><ui:amount value="${dashboard.totalPremiums}" /></span>
           <span class="kpi-sub">Contrats actifs uniquement</span>
         </div>
       </section>
@@ -69,7 +69,7 @@
             <h2 id="h-contrats">Mes contrats</h2>
             <a href="${ctx}/client/contracts">Tout voir</a>
           </div>
-          <c:forEach items="${contracts}" var="ct">
+          <c:forEach items="${dashboard.recentContracts}" var="ct">
             <article class="item">
               <div class="between">
                 <div class="stack-sm">
@@ -86,21 +86,21 @@
               </div>
             </article>
           </c:forEach>
-          <c:if test="${empty contracts}">
+          <c:if test="${empty dashboard.recentContracts}">
             <p class="empty">Vous n'avez pas encore de contrat. Votre agent pourra vous en proposer un.</p>
           </c:if>
         </section>
 
         <div class="col-side">
-          <c:if test="${not empty lastClaim}">
+          <c:if test="${not empty dashboard.lastClaim}">
             <section class="card" aria-labelledby="h-suivi">
               <div class="stack-sm">
                 <h2 id="h-suivi">Suivi de mon sinistre</h2>
-                <span class="small muted"><c:out value="${lastClaim.number}" /> · <ui:claimType value="${lastClaim.type}" /> · <c:out value="${lastClaim.contract.insuranceType.name}" /></span>
+                <span class="small muted"><c:out value="${dashboard.lastClaim.number}" /> · <ui:claimType value="${dashboard.lastClaim.type}" /> · <c:out value="${dashboard.lastClaim.contract.insuranceType.name}" /></span>
               </div>
-              <c:set var="claim" value="${lastClaim}" />
+              <c:set var="claim" value="${dashboard.lastClaim}" />
               <%@ include file="/WEB-INF/views/common/claim-timeline.jspf" %>
-              <a class="strong small" href="${ctx}/client/claims?id=${lastClaim.id}">Voir le détail et les échanges</a>
+              <a class="strong small" href="${ctx}/client/claims?id=${dashboard.lastClaim.id}">Voir le détail et les échanges</a>
             </section>
           </c:if>
         </div>
@@ -111,7 +111,7 @@
           <h2 id="h-paiements">Derniers paiements</h2>
           <a href="${ctx}/client/payments">Historique complet</a>
         </div>
-        <c:set var="paymentList" value="${recentPayments}" />
+        <c:set var="paymentList" value="${dashboard.recentPayments}" />
         <%@ include file="/WEB-INF/views/client/payments-table.jspf" %>
       </section>
     </div>

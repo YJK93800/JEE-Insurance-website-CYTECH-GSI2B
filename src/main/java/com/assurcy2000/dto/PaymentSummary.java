@@ -33,10 +33,4 @@ public record PaymentSummary(BigDecimal totalPaid, BigDecimal totalDue, long lat
                 .orElse(null);
         return new PaymentSummary(paid, due, late, next);
     }
-
-    // Getters au format JavaBean pour les JSP (${summary.totalPaid}…) : l'EL ne lit pas les accesseurs de record.
-    public BigDecimal getTotalPaid() { return totalPaid; }
-    public BigDecimal getTotalDue() { return totalDue; }
-    public long getLateCount() { return lateCount; }
-    public Payment getNextDue() { return nextDue; }
 }
