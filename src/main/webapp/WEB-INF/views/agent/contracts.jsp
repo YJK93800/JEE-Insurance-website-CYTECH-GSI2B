@@ -7,7 +7,7 @@
      Attributs : contracts List<Contract>  statuses ContractStatus[]  insuranceTypes List<InsuranceType>
      Aussi utilisée par l'admin (/admin/contracts) en consultation seule. --%>
 <c:set var="title" value="Contrats" />
-<c:set var="isAgent" value="${sessionScope.currentUser.agent}" />
+<c:set var="isAgent" value="${sessionScope.currentUser.isAgent()}" />
 <c:set var="base" value="${isAgent ? '/agent/contracts' : '/admin/contracts'}" />
 <!DOCTYPE html>
 <html lang="fr">

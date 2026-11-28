@@ -20,8 +20,8 @@
       <header class="page-head"><div class="stack-sm">
         <span class="eyebrow">
           <c:choose>
-            <c:when test="${me.admin}">Administration</c:when>
-            <c:when test="${me.agent}">Espace agent</c:when>
+            <c:when test="${me.isAdmin()}">Administration</c:when>
+            <c:when test="${me.isAgent()}">Espace agent</c:when>
             <c:otherwise>Espace client</c:otherwise>
           </c:choose>
         </span>

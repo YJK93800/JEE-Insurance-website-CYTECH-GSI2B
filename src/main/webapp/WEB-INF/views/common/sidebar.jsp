@@ -10,13 +10,13 @@
   <div class="brand">
     <%@ include file="/WEB-INF/views/common/logo.jspf" %>
     <span class="brand-name">AssurCY2000</span>
-    <c:if test="${u.agent}"><span class="role-tag">AGENT</span></c:if>
-    <c:if test="${u.admin}"><span class="role-tag admin">ADMIN</span></c:if>
+    <c:if test="${u.isAgent()}"><span class="role-tag">AGENT</span></c:if>
+    <c:if test="${u.isAdmin()}"><span class="role-tag admin">ADMIN</span></c:if>
   </div>
 
   <div class="nav">
     <c:choose>
-      <c:when test="${u.agent}">
+      <c:when test="${u.isAgent()}">
         <a href="${ctx}/agent/clients"   class="${active == 'clients'   ? 'active' : ''}">Clients</a>
         <a href="${ctx}/agent/contracts"  class="${active == 'contracts'  ? 'active' : ''}">Contrats</a>
         <a href="${ctx}/agent/claims" class="${active == 'claims' ? 'active' : ''}">Sinistres
@@ -25,7 +25,7 @@
         <a href="${ctx}/agent/payments"  class="${active == 'payments'  ? 'active' : ''}">Paiements</a>
         <a href="${ctx}/agent/stats"     class="${active == 'stats'     ? 'active' : ''}">Statistiques</a>
       </c:when>
-      <c:when test="${u.admin}">
+      <c:when test="${u.isAdmin()}">
         <a href="${ctx}/admin/stats"        class="${active == 'stats'        ? 'active' : ''}">Statistiques</a>
         <a href="${ctx}/admin/users" class="${active == 'users' ? 'active' : ''}">Utilisateurs &amp; rôles</a>
         <a href="${ctx}/admin/types"        class="${active == 'types'        ? 'active' : ''}">Types d'assurance</a>

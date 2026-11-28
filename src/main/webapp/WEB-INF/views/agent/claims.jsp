@@ -14,7 +14,7 @@
      La recherche, le filtre par statut et les compteurs des onglets sont calculés par ClaimService.search.
      Claim : contract, contract.client et agent sont chargés (pas contract.insuranceType). --%>
 <c:set var="title" value="Sinistres" />
-<c:set var="isAgent" value="${sessionScope.currentUser.agent}" />
+<c:set var="isAgent" value="${sessionScope.currentUser.isAgent()}" />
 <c:set var="base" value="${isAgent ? '/agent/claims' : '/admin/claims'}" />
 <!DOCTYPE html>
 <html lang="fr">

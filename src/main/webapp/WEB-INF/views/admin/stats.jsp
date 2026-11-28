@@ -18,7 +18,7 @@
      Les indicateurs dérivés (totaux, maximums, ratio, taux d'acceptation…) sont des méthodes de StatsView :
      ${stats.contractTotal}, ${stats.acceptanceRate}… La JSP ne fait plus que les afficher. --%>
 <c:set var="title" value="Statistiques" />
-<c:set var="isAdmin" value="${sessionScope.currentUser.admin}" />
+<c:set var="isAdmin" value="${sessionScope.currentUser.isAdmin()}" />
 <!DOCTYPE html>
 <html lang="fr">
 <head><%@ include file="/WEB-INF/views/common/head.jspf" %></head>
