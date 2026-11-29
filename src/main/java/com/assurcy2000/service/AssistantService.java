@@ -31,18 +31,59 @@ import java.util.Map;
 
 import static com.assurcy2000.security.Permission.AI_ASSISTANT;
 
+/**
+ * Assistant virtuel de l'espace client : prépare le contexte du client et interroge le modèle d'IA.
+ * <p>
+ * Pour chaque question, le service envoie à l'IA un prompt système (règles, informations du site
+ * et données du client : contrats, sinistres, paiements) et les derniers messages de la
+ * conversation. La question et la réponse sont ensuite enregistrées en base.
+ */
 public class AssistantService {
 
+    /**
+     * Longueur maximale d'une question, en caractères.
+     */
     public static final int MAX_MESSAGE_LENGTH = 500;
+    /**
+     * Nombre de messages précédents envoyés à l'IA comme contexte.
+     */
     private static final int HISTORY_LIMIT = 10;
+    /**
+     * Nombre maximum de sinistres décrits dans le contexte.
+     */
     private static final int MAX_CLAIMS = 10;
+    /**
+     * Nombre maximum d'échéances non payées décrites dans le contexte.
+     */
     private static final int MAX_UNPAID = 10;
+    /**
+     * Nombre maximum de paiements effectués décrits dans le contexte.
+     */
     private static final int MAX_PAID = 5;
+    /**
+     * Longueur maximale d'une réponse enregistrée (au-delà, elle est coupée).
+     */
     private static final int MAX_REPLY_LENGTH = 4000;
 
+    /**
+     * Résumé affiché sur la page de l'assistant.
+     *
+     * @param contractCount  nombre de contrats du client
+     * @param guaranteeCount nombre de garanties différentes sur ses contrats en cours
+     * @param claimCount     nombre de sinistres
+     * @param paymentCount   nombre d'échéances
+     * @param referentAgent  agent du contrat le plus récent ({@code firstName}, {@code lastName},
+     *                       {@code email}), ou {@code null} s'il n'y en a pas
+     */
     public record Overview(int contractCount, int guaranteeCount, int claimCount, int paymentCount,
                            Map<String, String> referentAgent) { }
 
+    /**
+     * Ce qui est préparé dans la transaction avant l'appel à l'IA.
+     *
+     * @param systemPrompt prompt système (règles + données du client)
+     * @param history      derniers messages de la conversation
+     */
     private record Prepared(String systemPrompt, List<AiClient.Turn> history) { }
 
     private final ContractDao contractDao;
@@ -53,11 +94,27 @@ public class AssistantService {
     private final AiClient ai;
     private final TransactionRunner tx;
 
+    /**
+     * Crée le service avec ses DAO et des transactions Hibernate.
+     *
+     * @param ai client du modèle d'IA
+     */
     public AssistantService(AiClient ai) {
         this(new ContractDao(), new ClaimDao(), new PaymentDao(), new UserDao(), new AiMessageDao(),
                 ai, new HibernateTransactionRunner());
     }
 
+    /**
+     * Constructeur avec dépendances injectées (utilisé par les tests).
+     *
+     * @param contractDao DAO des contrats
+     * @param claimDao    DAO des sinistres
+     * @param paymentDao  DAO des paiements
+     * @param userDao     DAO des utilisateurs
+     * @param messageDao  DAO des messages de l'assistant
+     * @param ai          client du modèle d'IA
+     * @param tx          exécute le code dans une transaction
+     */
     public AssistantService(ContractDao contractDao, ClaimDao claimDao, PaymentDao paymentDao, UserDao userDao,
                             AiMessageDao messageDao, AiClient ai, TransactionRunner tx) {
         this.contractDao = contractDao;
@@ -69,6 +126,14 @@ public class AssistantService {
         this.tx = tx;
     }
 
+    /**
+     * Résumé de la situation du client pour la page de l'assistant.
+     * <p>
+     * Droit requis : {@code AI_ASSISTANT}.
+     *
+     * @param actor client connecté
+     * @return le résumé (nombre de contrats, garanties, sinistres, échéances et agent référent)
+     */
     public Overview overview(SessionUser actor) {
         Policy.require(actor, AI_ASSISTANT);
         return tx.inTransaction(() -> {
@@ -82,6 +147,12 @@ public class AssistantService {
         });
     }
 
+    /**
+     * Agent du contrat le plus récent qui en a un.
+     *
+     * @param contracts contrats du client
+     * @return prénom, nom et email de l'agent, ou {@code null} si aucun contrat n'a d'agent
+     */
     private static Map<String, String> referentAgent(List<Contract> contracts) {
         return contracts.stream()
                 .sorted(Comparator.comparing(Contract::getId).reversed())
@@ -93,6 +164,27 @@ public class AssistantService {
                 .orElse(null);
     }
 
+    /**
+     * Pose une question à l'assistant et renvoie sa réponse.
+     * <p>
+     * Déroulement :
+     * <ol>
+     *   <li>vérifie la question (non vide, au plus {@value #MAX_MESSAGE_LENGTH} caractères) ;</li>
+     *   <li>dans une transaction : construit le prompt système avec les données du client et
+     *       lit les {@value #HISTORY_LIMIT} derniers messages ;</li>
+     *   <li>appelle l'IA <b>hors transaction</b> (l'appel peut durer plusieurs secondes) ;</li>
+     *   <li>dans une nouvelle transaction : enregistre la question et la réponse (coupée à
+     *       {@value #MAX_REPLY_LENGTH} caractères si besoin).</li>
+     * </ol>
+     * Droit requis : {@code AI_ASSISTANT}.
+     *
+     * @param actor client connecté
+     * @param question question du client
+     * @return la réponse de l'assistant, telle qu'enregistrée
+     * @throws ValidationException si la question est vide ou trop longue
+     * @throws IOException si l'appel à l'IA échoue ou renvoie une réponse vide
+     * @throws AiClient.NotConfiguredException si l'IA n'est pas configurée (clé d'API absente)
+     */
     public String ask(SessionUser actor, String question) throws IOException {
         Policy.require(actor, AI_ASSISTANT);
         String q = question == null ? "" : question.strip();
@@ -127,6 +219,14 @@ public class AssistantService {
         return finalReply;
     }
 
+    /**
+     * Construit le prompt système envoyé à l'IA : rôle de l'assistant, règles à respecter,
+     * informations du site et données du client.
+     *
+     * @param actor      client connecté (son prénom est cité dans le prompt)
+     * @param clientData données du client, construites par {@link #buildContext(Long)}
+     * @return le prompt système
+     */
     private static String systemPrompt(SessionUser actor, String clientData) {
         return """
                 Tu es « Assurance Bot », l'assistant virtuel d'AssurCY2000, une compagnie d'assurance. Tu réponds \
@@ -161,6 +261,15 @@ public class AssistantService {
                 """.formatted(oneLine(actor.firstName(), 40), LocalDate.now(), clientData);
     }
 
+    /**
+     * Décrit en texte les données du client pour l'IA : ses contrats (avec leurs garanties),
+     * ses {@value #MAX_CLAIMS} derniers sinistres, ses échéances non payées et ses derniers paiements.
+     * <p>
+     * Les textes saisis par le client sont mis sur une ligne et raccourcis (voir {@link #oneLine}).
+     *
+     * @param clientId identifiant du client
+     * @return les données du client, une ligne par élément
+     */
     private String buildContext(Long clientId) {
         StringBuilder sb = new StringBuilder();
 
@@ -219,6 +328,12 @@ public class AssistantService {
         return sb.toString();
     }
 
+    /**
+     * Ajoute la description d'un paiement au contexte.
+     *
+     * @param sb texte en cours de construction
+     * @param p  paiement à décrire
+     */
     private static void appendPayment(StringBuilder sb, Payment p) {
         sb.append("- contrat ").append(p.getContract().getNumber())
                 .append(" | échéance ").append(p.getDueDate())
@@ -228,15 +343,32 @@ public class AssistantService {
         sb.append('\n');
     }
 
+    /**
+     * Formate un montant pour le contexte de l'IA.
+     *
+     * @param amount montant (peut être {@code null})
+     * @return le montant avec deux décimales et « € », ou « non précisé » s'il est {@code null}
+     */
     private static String money(BigDecimal amount) {
         return amount == null ? "non précisé" : amount.setScale(2, RoundingMode.HALF_UP).toPlainString() + " €";
     }
 
+    /**
+     * Met un texte sur une seule ligne et le coupe s'il est trop long.
+     *
+     * @param text texte à nettoyer (peut être {@code null})
+     * @param max  longueur maximale
+     * @return le texte nettoyé, terminé par « … » s'il a été coupé ; chaîne vide si {@code null}
+     */
     private static String oneLine(String text, int max) {
         if (text == null) return "";
         String s = text.replaceAll("\\s+", " ").strip();
         return s.length() > max ? s.substring(0, max) + "…" : s;
     }
 
+    /**
+     * @param s texte (peut être {@code null})
+     * @return le texte, ou une chaîne vide s'il est {@code null}
+     */
     private static String nz(String s) { return s == null ? "" : s; }
 }

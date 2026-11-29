@@ -16,18 +16,54 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Gestion des comptes par l'administrateur ({@code admin/users.jsp}).
+ * <ul>
+ *   <li>{@code GET  /admin/users} : liste de tous les utilisateurs ;</li>
+ *   <li>{@code POST /admin/users} avec {@code action=active}, {@code id} et {@code value=true|false} :
+ *       activer / désactiver un compte ;</li>
+ *   <li>{@code POST /admin/users} avec {@code action=role}, {@code id} et {@code role} :
+ *       changer le rôle d'un utilisateur.</li>
+ * </ul>
+ * La correction du nom se fait dans {@link AdminUserEditServlet}.
+ */
 @WebServlet("/admin/users")
 public class AdminUsersServlet extends BaseServlet {
 
+    /** Rôles acceptés pour l'action {@code role}. */
     private static final Set<String> ROLES = Set.of(Role.CLIENT, Role.AGENT, Role.ADMIN);
 
+    /** Service métier des utilisateurs. */
     private final UserService userService = new UserService();
 
+    /**
+     * Affiche la liste de tous les utilisateurs.
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         showList(req, resp, user(req));
     }
 
+    /**
+     * Exécute une action sur le compte {@code id}, selon le champ {@code action} :
+     * <ul>
+     *   <li>{@code active} : active ou désactive le compte ({@code value} doit valoir
+     *       {@code "true"} ou {@code "false"}) ;</li>
+     *   <li>{@code role} : change le rôle ({@code role} doit être l'un des trois rôles).</li>
+     * </ul>
+     * La servlet vérifie la valeur saisie, puis le service vérifie les droits. En cas de
+     * succès, retour à la liste ; sinon, la liste est réaffichée en 400 avec les erreurs.
+     *
+     * @param req  requête HTTP (paramètres {@code id}, {@code action}, {@code value} ou {@code role})
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         SessionUser admin = user(req);
@@ -57,6 +93,17 @@ public class AdminUsersServlet extends BaseServlet {
         }
     }
 
+    /**
+     * Affiche la liste de tous les utilisateurs.
+     * <p>
+     * Les erreurs éventuelles ont déjà été posées par {@code rejectForm}.
+     *
+     * @param req   requête HTTP
+     * @param resp  réponse HTTP
+     * @param admin administrateur connecté
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     private void showList(HttpServletRequest req, HttpServletResponse resp, SessionUser admin)
             throws ServletException, IOException {
         req.setAttribute("users", userService.listAll(admin));

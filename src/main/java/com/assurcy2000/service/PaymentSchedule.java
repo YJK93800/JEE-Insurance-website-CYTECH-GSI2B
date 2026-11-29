@@ -14,24 +14,35 @@ import java.util.Set;
 
 /**
  * Échéancier d'un contrat : la prime est mensuelle, donc une échéance par mois de la période.
- *   - 1re échéance à la date de début, puis le même jour chaque mois (début.plusMonths(i)),
- *     tant que la date ne dépasse pas la fin du contrat.
- *     Ex. du 01/01/2026 au 31/12/2026 : 12 échéances, du 01/01 au 01/12.
- *   - Montant de chaque échéance = prime du contrat.
- *
- * Appelé par ContractService, dans sa transaction (aucune vérification de droits ici) :
- *   création / renouvellement -> generate ; modification -> resync ; résiliation -> cancelAfter.
+ * <ul>
+ *   <li>1re échéance à la date de début, puis le même jour chaque mois ({@code début.plusMonths(i)}),
+ *       tant que la date ne dépasse pas la fin du contrat.
+ *       Ex. du 01/01/2026 au 31/12/2026 : 12 échéances, du 01/01 au 01/12.</li>
+ *   <li>Montant de chaque échéance = prime du contrat.</li>
+ * </ul>
+ * Appelé par {@link ContractService}, dans sa transaction (aucune vérification de droits ici) :
+ * création / renouvellement → {@link #generate} ; modification → {@link #resync} ;
+ * résiliation → {@link #cancelAfter}.
  * Les échéances déjà payées ou annulées ne sont jamais modifiées.
  */
 public class PaymentSchedule {
 
     private final PaymentDao paymentDao;
 
+    /**
+     * @param paymentDao DAO des paiements
+     */
     public PaymentSchedule(PaymentDao paymentDao) {
         this.paymentDao = paymentDao;
     }
 
-    /** Dates d'échéance d'une période : début, début + 1 mois… jusqu'à la date de fin incluse. */
+    /**
+     * Dates d'échéance d'une période : début, début + 1 mois… jusqu'à la date de fin incluse.
+     *
+     * @param start date de début du contrat
+     * @param end   date de fin du contrat (incluse)
+     * @return les dates d'échéance, de la plus ancienne à la plus récente
+     */
     public static List<LocalDate> dueDates(LocalDate start, LocalDate end) {
         List<LocalDate> dates = new ArrayList<>();
         // plusMonths(i) depuis le début (et pas « date précédente + 1 mois ») : un contrat qui commence
@@ -42,7 +53,14 @@ public class PaymentSchedule {
         return dates;
     }
 
-    /** Crée toutes les échéances d'un nouveau contrat (création ou renouvellement). */
+    /**
+     * Crée toutes les échéances d'un nouveau contrat (création ou renouvellement).
+     *
+     * <p>
+     * Aucune échéance n'est créée si la prime est nulle ou absente.
+     *
+     * @param contract contrat qui vient d'être enregistré
+     */
     public void generate(Contract contract) {
         if (!hasPremium(contract)) return; // contrainte chk_paiement_montant : montant > 0
         for (LocalDate date : dueDates(contract.getStartDate(), contract.getEndDate())) {
@@ -52,10 +70,14 @@ public class PaymentSchedule {
 
     /**
      * Après une modification du contrat (dates ou prime) : remet l'échéancier en accord.
-     *   - échéance à venir (EN_ATTENTE) toujours dans la période : montant = nouvelle prime ;
-     *   - échéance non payée (EN_ATTENTE ou EN_RETARD) hors de la nouvelle période : supprimée ;
-     *   - date de la nouvelle période sans échéance : échéance créée.
-     * Les échéances EFFECTUE et ANNULE restent telles quelles.
+     * <ul>
+     *   <li>échéance à venir ({@code EN_ATTENTE}) toujours dans la période : montant = nouvelle prime ;</li>
+     *   <li>échéance non payée ({@code EN_ATTENTE} ou {@code EN_RETARD}) hors de la nouvelle période : supprimée ;</li>
+     *   <li>date de la nouvelle période sans échéance : échéance créée.</li>
+     * </ul>
+     * Les échéances {@code EFFECTUE} et {@code ANNULE} restent telles quelles.
+     *
+     * @param contract contrat modifié
      */
     public void resync(Contract contract) {
         Set<LocalDate> wanted = hasPremium(contract)
@@ -85,6 +107,9 @@ public class PaymentSchedule {
     /**
      * Résiliation : les échéances non payées dont la date est après la résiliation sont annulées.
      * Celles d'avant (déjà dues) restent à payer.
+     *
+     * @param contract        contrat résilié
+     * @param terminationDate date de résiliation
      * @return nombre d'échéances annulées
      */
     public int cancelAfter(Contract contract, LocalDate terminationDate) {
@@ -98,6 +123,10 @@ public class PaymentSchedule {
         return cancelled;
     }
 
+    /**
+     * @param contract contrat
+     * @return {@code true} si la prime est renseignée et strictement positive
+     */
     private static boolean hasPremium(Contract contract) {
         return contract.getPremium() != null && contract.getPremium().compareTo(BigDecimal.ZERO) > 0;
     }

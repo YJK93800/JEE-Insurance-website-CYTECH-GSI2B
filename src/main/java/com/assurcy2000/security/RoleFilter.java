@@ -11,17 +11,29 @@ import java.util.Set;
 
 /**
  * Contrôle d'accès par rôle, selon le préfixe de l'URL.
- * RULES est la seule définition de « quel rôle a accès à quel espace » :
- * le filtre l'applique à chaque requête et LoginServlet l'utilise (via isAllowed)
+ * {@link #RULES} est la seule définition de « quel rôle a accès à quel espace » :
+ * le filtre l'applique à chaque requête et {@code LoginServlet} l'utilise (via {@link #isAllowed})
  * pour vérifier la page mémorisée avant d'y rediriger après la connexion.
  */
 public class RoleFilter implements Filter {
 
+    /**
+     * Préfixe d'URL → rôles autorisés. L'espace agent est aussi ouvert à l'administrateur.
+     */
     private static final Map<String, Set<String>> RULES = Map.of(
             "/client/", Set.of(Role.CLIENT),
             "/agent/", Set.of(Role.AGENT, Role.ADMIN),
             "/admin/", Set.of(Role.ADMIN));
 
+    /**
+     * Répond 403 si le rôle de l'utilisateur n'a pas accès à l'espace demandé.
+     *
+     * @param request  requête HTTP
+     * @param response réponse HTTP
+     * @param chain    suite des filtres
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     * @throws ServletException en cas d'erreur d'un filtre ou de la servlet
+     */
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
@@ -36,8 +48,11 @@ public class RoleFilter implements Filter {
 
     /**
      * La page est-elle accessible pour cet utilisateur ?
-     * path : chemin dans l'application, avec ou sans query string ("/admin/users?id=3").
-     * Les pages hors /client/, /agent/ et /admin/ ne dépendent pas du rôle.
+     * Les pages hors {@code /client/}, {@code /agent/} et {@code /admin/} ne dépendent pas du rôle.
+     *
+     * @param path chemin dans l'application, avec ou sans query string ({@code "/admin/users?id=3"})
+     * @param user utilisateur connecté (peut être {@code null})
+     * @return {@code true} si l'utilisateur peut ouvrir cette page
      */
     public static boolean isAllowed(String path, SessionUser user) {
         int query = path.indexOf('?');

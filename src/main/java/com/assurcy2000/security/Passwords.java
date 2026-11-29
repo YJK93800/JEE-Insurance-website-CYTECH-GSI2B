@@ -16,17 +16,31 @@ public final class Passwords {
      */
     private static final String DUMMY_HASH = hash("mot-de-passe-factice");
 
+    /**
+     * Classe utilitaire : pas d'instance.
+     */
     private Passwords() {}
 
-    /** Hash BCrypt avec un sel aléatoire. Calcul volontairement lent : à faire hors transaction. */
+    /**
+     * Hash BCrypt avec un sel aléatoire. Calcul volontairement lent : à faire hors transaction.
+     *
+     * @param plain mot de passe en clair
+     * @return le hash BCrypt (sel compris)
+     */
     public static String hash(String plain) {
         return BCrypt.hashpw(plain, BCrypt.gensalt());
     }
 
     /**
      * Le mot de passe correspond-il au hash ?
-     * hash null (compte introuvable) : la vérification est faite contre DUMMY_HASH pour le même temps
-     * de calcul, et le résultat est toujours false. Un hash mal formé donne aussi false.
+     * <p>
+     * {@code hash} {@code null} (compte introuvable) : la vérification est faite contre {@link #DUMMY_HASH}
+     * pour le même temps de calcul, et le résultat est toujours {@code false}. Un hash mal formé donne
+     * aussi {@code false}.
+     *
+     * @param plain mot de passe saisi (peut être {@code null})
+     * @param hash  hash enregistré en base ({@code null} si le compte n'existe pas)
+     * @return {@code true} seulement si le mot de passe correspond à un vrai hash
      */
     public static boolean matches(String plain, String hash) {
         if (plain == null) return false;

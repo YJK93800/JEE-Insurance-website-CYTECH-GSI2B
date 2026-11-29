@@ -17,16 +17,32 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Inscription et connexion des utilisateurs.
+ * <p>
+ * Les mots de passe sont hachés par {@code Passwords} ; le calcul, volontairement lent,
+ * est fait hors transaction.
+ */
 public class AuthService {
 
     private final UserDao userDao;
     private final RoleDao roleDao;
     private final TransactionRunner tx;
 
+    /**
+     * Crée le service avec ses DAO et des transactions Hibernate.
+     */
     public AuthService() {
         this(new UserDao(), new RoleDao(), new HibernateTransactionRunner());
     }
 
+    /**
+     * Constructeur avec dépendances injectées (utilisé par les tests).
+     *
+     * @param userDao DAO des utilisateurs
+     * @param roleDao DAO des rôles
+     * @param tx      exécute le code dans une transaction
+     */
     public AuthService(UserDao userDao, RoleDao roleDao, TransactionRunner tx) {
         this.userDao = userDao;
         this.roleDao = roleDao;
@@ -36,6 +52,11 @@ public class AuthService {
     /**
      * Crée un compte client. Le format des champs est vérifié avant, par RegisterServlet (classe Validation) ;
      * ici on ne vérifie que ce qui demande la base : l'email déjà utilisé.
+     *
+     * @param req saisie du formulaire d'inscription, déjà vérifiée par la servlet
+     * @return le compte client créé
+     * @throws ValidationException si l'email est déjà utilisé
+     * @throws IllegalStateException si le rôle {@code CLIENT} n'existe pas en base
      */
     public User register(RegisterRequest req) {
         String email = req.email().trim().toLowerCase(); // Mettre l'email en minuscule
@@ -61,6 +82,17 @@ public class AuthService {
         }
     }
 
+    /**
+     * Vérifie l'email et le mot de passe d'un utilisateur.
+     * <p>
+     * Le message d'erreur est le même que le compte existe ou non, et le temps de calcul aussi,
+     * pour ne pas révéler quels emails sont inscrits.
+     *
+     * @param email    email saisi (mis en minuscules)
+     * @param password mot de passe saisi
+     * @return l'utilisateur connecté
+     * @throws AuthException si l'email ou le mot de passe est incorrect, ou si le compte est désactivé
+     */
     public User login(String email, String password) {
         email = Strings.trimToEmpty(email).toLowerCase(); // Mettre l'email en minuscule
         if (email.isBlank() || password == null || password.isEmpty()) { // Email ou mot de passe invalide

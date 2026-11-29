@@ -22,21 +22,43 @@ import java.util.Map;
 
 /**
  * Catalogue des garanties, géré par l'agent (section 2.4).
- *   GET  /agent/guarantees[?id=4]   liste + formulaire (création, ou modification de la garantie 4)
- *   POST /agent/guarantees          action=save   : id vide = création ; name, description, coverageLimit, deductible
- *                                   action=delete : id -> refusé si un contrat utilise la garantie
- * L'association garantie <-> contrat se fait dans le formulaire de contrat (ContractFormServlet).
+ * <ul>
+ *   <li>{@code GET  /agent/guarantees[?id=4]} : liste + formulaire (création, ou modification de la garantie 4) ;</li>
+ *   <li>{@code POST /agent/guarantees} avec {@code action=save} : création si {@code id} est vide, sinon
+ *       modification ; champs {@code name}, {@code description}, {@code coverageLimit}, {@code deductible} ;</li>
+ *   <li>{@code POST /agent/guarantees} avec {@code action=delete} et {@code id} : suppression,
+ *       refusée si un contrat utilise la garantie.</li>
+ * </ul>
+ * L'association garantie ↔ contrat se fait dans le formulaire de contrat ({@link ContractFormServlet}).
  */
 @WebServlet("/agent/guarantees")
 public class AgentGuaranteesServlet extends BaseServlet {
 
+    /** Service métier des garanties. */
     private final GuaranteeService guaranteeService = new GuaranteeService();
 
+    /**
+     * Affiche la liste des garanties et le formulaire : création par défaut,
+     * modification de la garantie {@code id} si ce paramètre est présent.
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         show(req, resp, user(req), optionalIdParam(req, "id"));
     }
 
+    /**
+     * Supprime une garantie si {@code action=delete}, sinon l'enregistre (création ou modification).
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         SessionUser user = user(req);
@@ -47,6 +69,21 @@ public class AgentGuaranteesServlet extends BaseServlet {
         }
     }
 
+    /**
+     * Crée ou modifie une garantie.
+     * <p>
+     * La servlet vérifie les saisies (nom, description, plafond, franchise), puis le
+     * service vérifie que le nom est unique et que la franchise ne dépasse pas le plafond.
+     * En cas de succès, redirection vers la liste avec un message ; sinon, le formulaire
+     * est réaffiché en 400 avec les erreurs.
+     *
+     * @param req  requête HTTP (champs {@code id}, {@code name}, {@code description},
+     *             {@code coverageLimit}, {@code deductible})
+     * @param resp réponse HTTP
+     * @param user agent connecté
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     private void save(HttpServletRequest req, HttpServletResponse resp, SessionUser user)
             throws ServletException, IOException {
         Long id = optionalIdParam(req, "id");
@@ -78,6 +115,15 @@ public class AgentGuaranteesServlet extends BaseServlet {
         show(req, resp, user, id);
     }
 
+    /**
+     * Supprime une garantie, puis revient à la liste avec un message de succès ou d'erreur
+     * (suppression refusée si un contrat utilise la garantie).
+     *
+     * @param req  requête HTTP (paramètre {@code id})
+     * @param resp réponse HTTP
+     * @param user agent connecté
+     * @throws IOException en cas d'erreur lors de la redirection
+     */
     private void delete(HttpServletRequest req, HttpServletResponse resp, SessionUser user) throws IOException {
         Long id = idParam(req, "id");
         try {
@@ -89,7 +135,19 @@ public class AgentGuaranteesServlet extends BaseServlet {
         redirect(req, resp, "/agent/guarantees");
     }
 
-    /** id : garantie en cours de modification (null = formulaire de création). Les erreurs éventuelles sont posées par rejectForm. */
+    /**
+     * Affiche la liste des garanties et le formulaire.
+     * <p>
+     * Les erreurs éventuelles ont déjà été posées par {@code rejectForm}.
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @param user agent connecté
+     * @param id   garantie en cours de modification ({@code null} = formulaire de création ;
+     *             404 si la garantie est inconnue)
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     private void show(HttpServletRequest req, HttpServletResponse resp, SessionUser user, Long id)
             throws ServletException, IOException {
         req.setAttribute("guarantees", guaranteeService.listForAgent(user));

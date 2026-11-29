@@ -39,10 +39,21 @@ public class HistoryService {
     private final AiMessageDao messageDao;
     private final TransactionRunner tx;
 
+    /**
+     * Crée le service avec ses DAO et des transactions Hibernate.
+     */
     public HistoryService() {
         this(new ContractDao(), new ClaimDao(), new AiMessageDao(), new HibernateTransactionRunner());
     }
 
+    /**
+     * Constructeur avec dépendances injectées (utilisé par les tests).
+     *
+     * @param contractDao DAO des contrats
+     * @param claimDao    DAO des sinistres
+     * @param messageDao  DAO des messages de l'assistant
+     * @param tx          exécute le code dans une transaction
+     */
     public HistoryService(ContractDao contractDao, ClaimDao claimDao, AiMessageDao messageDao, TransactionRunner tx) {
         this.contractDao = contractDao;
         this.claimDao = claimDao;
@@ -50,7 +61,14 @@ public class HistoryService {
         this.tx = tx;
     }
 
-    /** Conversations avec l'assistant : les {@link #CHAT_LIMIT} derniers messages, du plus ancien au plus récent. */
+    /**
+     * Conversations avec l'assistant : les {@link #CHAT_LIMIT} derniers messages, du plus ancien au plus récent.
+     * <p>
+     * Droit requis : {@code AI_ASSISTANT}.
+     *
+     * @param actor client connecté
+     * @return les messages, du plus ancien au plus récent
+     */
     public List<ChatLine> conversation(SessionUser actor) {
         Policy.require(actor, AI_ASSISTANT);
         return tx.inTransaction(() -> messageDao.findRecentByClient(actor.id(), CHAT_LIMIT).stream()
@@ -58,7 +76,14 @@ public class HistoryService {
                 .toList());
     }
 
-    /** Déclarations de sinistre et contrats du client, de la plus récente à la plus ancienne. */
+    /**
+     * Déclarations de sinistre et contrats du client, de la plus récente à la plus ancienne.
+     * <p>
+     * Droits requis : {@code CLAIM_READ_OWN} et {@code CONTRACT_READ_OWN}.
+     *
+     * @param actor client connecté
+     * @return une ligne par demande, de la plus récente à la plus ancienne
+     */
     public List<HistoryEntry> requests(SessionUser actor) {
         Policy.require(actor, CLAIM_READ_OWN);
         Policy.require(actor, CONTRACT_READ_OWN);
@@ -79,7 +104,13 @@ public class HistoryService {
         });
     }
 
-    /** Date de la demande : la date d'enregistrement en base, sinon (champ vide) la date métier. */
+    /**
+     * Date de la demande : la date d'enregistrement en base, sinon (champ vide) la date métier.
+     *
+     * @param recordedAt date d'enregistrement en base (peut être {@code null})
+     * @param fallback   date métier (date du sinistre ou de début du contrat)
+     * @return la date de la demande
+     */
     private static LocalDate day(LocalDateTime recordedAt, LocalDate fallback) {
         return recordedAt != null ? recordedAt.toLocalDate() : fallback;
     }

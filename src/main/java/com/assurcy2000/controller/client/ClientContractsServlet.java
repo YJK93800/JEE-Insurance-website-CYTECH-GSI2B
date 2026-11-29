@@ -15,15 +15,31 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * GET /client/contracts                 -> mes contrats
- * GET /client/contracts?status=ACTIF    -> mes contrats filtrés par statut (onglets)
- * GET /client/contracts?id=12           -> détail (404 si ce n'est pas le mien)
+ * Contrats du client connecté (consultation seule).
+ * <ul>
+ *   <li>{@code GET /client/contracts} : mes contrats ;</li>
+ *   <li>{@code GET /client/contracts?status=ACTIF} : mes contrats filtrés par statut (onglets) ;</li>
+ *   <li>{@code GET /client/contracts?id=12} : détail d'un contrat (404 si ce n'est pas le mien).</li>
+ * </ul>
  */
 @WebServlet("/client/contracts")
 public class ClientContractsServlet extends BaseServlet {
 
+    /** Service métier des contrats. */
     private final ContractService contractService = new ContractService();
 
+    /**
+     * Affiche la liste des contrats du client, éventuellement filtrée par statut,
+     * ou le détail d'un contrat si le paramètre {@code id} est présent.
+     * <p>
+     * Pour la liste, le nombre total de contrats ({@code totalCount}) est toujours celui
+     * de tous les contrats, quel que soit le filtre choisi.
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (req.getParameter("id") == null) {

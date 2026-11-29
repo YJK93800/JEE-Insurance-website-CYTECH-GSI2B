@@ -12,11 +12,25 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 
+/**
+ * Historique du client connecté ({@code GET /client/history}) : sa conversation avec
+ * l'assistant et l'historique de ses demandes.
+ */
 @WebServlet("/client/history")
 public class ClientHistoryServlet extends BaseServlet {
 
+    /** Service qui fournit l'historique du client. */
     private final HistoryService historyService = new HistoryService();
 
+    /**
+     * Affiche l'historique du client : messages échangés avec l'assistant
+     * (attribut {@code conversation}) et demandes effectuées (attribut {@code requests}).
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         SessionUser user = user(req);

@@ -10,11 +10,24 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 
+/**
+ * Tableau de bord du client connecté ({@code GET /client/dashboard}) : résumé de ses
+ * contrats, sinistres et paiements.
+ */
 @WebServlet("/client/dashboard")
 public class ClientDashboardServlet extends BaseServlet {
 
+    /** Service qui rassemble les données du tableau de bord. */
     private final ClientDashboardService service = new ClientDashboardService();
 
+    /**
+     * Affiche le tableau de bord, calculé pour le client connecté (attribut {@code dashboard}).
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         // Record lu tel quel par la JSP (EL 6, Tomcat 11) : ${dashboard.lastClaim}…

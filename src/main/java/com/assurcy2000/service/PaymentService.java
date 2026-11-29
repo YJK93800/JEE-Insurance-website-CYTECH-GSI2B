@@ -40,12 +40,23 @@ public class PaymentService {
     private final TransactionRunner tx;
     private final Clock clock;
 
+    /**
+     * Crée le service avec ses DAO, des transactions Hibernate et l'horloge du système.
+     */
     public PaymentService() {
         this(new PaymentDao(), new ContractService(), new UserDao(), new HibernateTransactionRunner(),
                 Clock.systemDefaultZone());
     }
 
-    /** clock : « aujourd'hui », fixé dans les tests. */
+    /**
+     * Constructeur avec dépendances injectées (utilisé par les tests).
+     *
+     * @param paymentDao      DAO des paiements
+     * @param contractService service des contrats (vérification de l'accès à un contrat)
+     * @param userDao         DAO des utilisateurs
+     * @param tx              exécute le code dans une transaction
+     * @param clock           horloge qui donne « aujourd'hui » (fixée dans les tests)
+     */
     public PaymentService(PaymentDao paymentDao, ContractService contractService, UserDao userDao,
                           TransactionRunner tx, Clock clock) {
         this.paymentDao = paymentDao;
@@ -55,6 +66,9 @@ public class PaymentService {
         this.clock = clock;
     }
 
+    /**
+     * @return la date du jour, selon l'horloge du service
+     */
     public LocalDate today() {
         return LocalDate.now(clock);
     }
@@ -63,6 +77,11 @@ public class PaymentService {
      * Paiements visibles par l'utilisateur, avant le filtre d'onglet :
      * ceux d'un contrat si contractId est donné (404 si le contrat n'est pas accessible),
      * sinon tous (agent, admin) ou les siens (client).
+     *
+     * @param actor utilisateur connecté
+     * @param contractId contrat à afficher ({@code null} : tous les paiements visibles)
+     * @return les paiements visibles
+     * @throws NotFoundException si le contrat demandé n'existe pas ou n'est pas accessible
      */
     public List<Payment> visible(SessionUser actor, Long contractId) {
         if (contractId != null) {
@@ -78,6 +97,11 @@ public class PaymentService {
     /**
      * Applique l'onglet et la recherche (numéro de contrat, nom, prénom ou email du client)
      * à une liste obtenue par visible(), puis la trie.
+     *
+     * @param payments paiements obtenus par {@link #visible}
+     * @param filter   onglet choisi
+     * @param query    recherche ({@code null} ou vide : pas de recherche)
+     * @return les paiements de l'onglet qui correspondent à la recherche, triés
      */
     public List<Payment> filter(List<Payment> payments, PaymentFilter filter, String query) {
         LocalDate today = today();
@@ -89,10 +113,21 @@ public class PaymentService {
                 .toList();
     }
 
+    /**
+     * Chiffres du haut de la page (total payé, total dû, nombre en retard, prochaine échéance).
+     *
+     * @param payments paiements visibles, avant le filtre d'onglet
+     * @return le résumé
+     */
     public PaymentSummary summary(List<Payment> payments) {
         return PaymentSummary.of(payments, today());
     }
 
+    /**
+     * @param p paiement à tester
+     * @param q recherche, déjà en minuscules
+     * @return {@code true} si le numéro de contrat ou le nom, prénom ou email du client contient la recherche
+     */
     private static boolean matches(Payment p, String q) {
         Contract c = p.getContract();
         User client = c.getClient();
@@ -103,11 +138,23 @@ public class PaymentService {
                 || contains(client.getEmail(), q);
     }
 
+    /**
+     * @param value texte où chercher (peut être {@code null})
+     * @param q     recherche, déjà en minuscules
+     * @return {@code true} si {@code value} contient {@code q}, sans tenir compte de la casse
+     */
     private static boolean contains(String value, String q) {
         return value != null && value.toLowerCase(Locale.ROOT).contains(q);
     }
 
-    /** Échéances que l'agent peut encaisser depuis le formulaire : non payées, dues d'ici un mois. */
+    /**
+     * Échéances que l'agent peut encaisser depuis le formulaire : non payées, dues d'ici un mois.
+     * <p>
+     * Droit requis : {@code PAYMENT_WRITE}.
+     *
+     * @param actor agent connecté
+     * @return les échéances à encaisser, les plus anciennes d'abord
+     */
     public List<Payment> payable(SessionUser actor) {
         Policy.require(actor, PAYMENT_WRITE);
         return tx.inTransaction(() -> paymentDao.findUnpaidDueUntil(today().plusMonths(PAYABLE_AHEAD_MONTHS)));
@@ -117,6 +164,16 @@ public class PaymentService {
      * Enregistre le paiement d'une échéance : statut EFFECTUE, date, mode et agent.
      * Le format des saisies a été vérifié par la servlet ; ici : l'échéance existe, n'est ni payée
      * ni annulée, et la date de paiement n'est pas dans le futur.
+     * <p>
+     * Droit requis : {@code PAYMENT_WRITE}.
+     *
+     * @param actor agent connecté
+     * @param paymentId   identifiant de l'échéance
+     * @param method      mode de paiement
+     * @param paymentDate date du paiement
+     * @return l'échéance payée
+     * @throws ValidationException si le mode ou la date manque, si la date est dans le futur, ou si l'échéance
+     *         n'existe pas, est déjà payée ou est annulée
      */
     public Payment markPaid(SessionUser actor, Long paymentId, PaymentMethod method, LocalDate paymentDate) {
         Policy.require(actor, PAYMENT_WRITE);
@@ -142,7 +199,16 @@ public class PaymentService {
         });
     }
 
-    /** Une échéance précise, pour l'agent (pré-sélection dans le formulaire). */
+    /**
+     * Une échéance précise, pour l'agent (pré-sélection dans le formulaire).
+     * <p>
+     * Droit requis : {@code PAYMENT_READ_ALL}.
+     *
+     * @param actor agent connecté
+     * @param paymentId identifiant de l'échéance
+     * @return l'échéance
+     * @throws NotFoundException si l'échéance n'existe pas
+     */
     public Payment get(SessionUser actor, Long paymentId) {
         Policy.require(actor, PAYMENT_READ_ALL);
         return tx.inTransaction(() -> paymentDao.findById(paymentId)

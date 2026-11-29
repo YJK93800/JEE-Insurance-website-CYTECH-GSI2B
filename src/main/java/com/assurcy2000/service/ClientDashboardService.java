@@ -30,7 +30,13 @@ import com.assurcy2000.security.Policy;
  */
 public class ClientDashboardService {
 
+    /**
+     * Nombre de contrats récents affichés.
+     */
     static final int RECENT_CONTRACTS = 3;
+    /**
+     * Nombre de paiements récents affichés.
+     */
     static final int RECENT_PAYMENTS = 5;
 
     private final ContractDao contractDao;
@@ -39,12 +45,23 @@ public class ClientDashboardService {
     private final TransactionRunner tx;
     private final Clock clock;
 
+    /**
+     * Crée le service avec ses DAO, des transactions Hibernate et l'horloge du système.
+     */
     public ClientDashboardService() {
         this(new ContractDao(), new ClaimDao(), new PaymentDao(), new HibernateTransactionRunner(),
                 Clock.systemDefaultZone());
     }
 
-    /** clock : « aujourd'hui », fixé dans les tests. */
+    /**
+     * Constructeur avec dépendances injectées (utilisé par les tests).
+     *
+     * @param contractDao DAO des contrats
+     * @param claimDao    DAO des sinistres
+     * @param paymentDao  DAO des paiements
+     * @param tx          exécute le code dans une transaction
+     * @param clock       horloge qui donne « aujourd'hui » (fixée dans les tests)
+     */
     public ClientDashboardService(ContractDao contractDao, ClaimDao claimDao, PaymentDao paymentDao,
                                   TransactionRunner tx, Clock clock) {
         this.contractDao = contractDao;
@@ -54,6 +71,15 @@ public class ClientDashboardService {
         this.clock = clock;
     }
 
+    /**
+     * Calcule le tableau de bord du client connecté.
+     * <p>
+     * Droits requis : {@code CONTRACT_READ_OWN}, {@code CLAIM_READ_OWN} et {@code PAYMENT_READ_OWN}.
+     * Ce que la JSP affiche est chargé avant la fin de la transaction.
+     *
+     * @param actor client connecté
+     * @return les chiffres et listes du tableau de bord
+     */
     public ClientDashboard forClient(SessionUser actor) {
         // Le tableau de bord client regroupe contrats, sinistres et paiements : il faut lire les trois.
         Policy.require(actor, CONTRACT_READ_OWN);
@@ -101,6 +127,11 @@ public class ClientDashboardService {
         });
     }
 
+    /**
+     * @param contracts contrats du client
+     * @param status    statut recherché
+     * @return le nombre de contrats ayant ce statut
+     */
     private static int count(List<Contract> contracts, ContractStatus status) {
         return (int) contracts.stream().filter(c -> c.getStatus() == status).count();
     }

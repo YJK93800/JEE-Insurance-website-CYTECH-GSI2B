@@ -19,16 +19,32 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Correction du nom d'un utilisateur par l'admin (admin/user-edit.jsp), quel que soit son rôle.
- *   GET  /admin/users/edit?id=5                    formulaire pré-rempli
- *   POST /admin/users/edit  id, firstName, lastName -> UserService.updateName, retour à /admin/users
- * Son propre compte se modifie dans /profile (le nom y est verrouillé).
+ * Correction du nom d'un utilisateur par l'administrateur ({@code admin/user-edit.jsp}),
+ * quel que soit son rôle.
+ * <ul>
+ *   <li>{@code GET  /admin/users/edit?id=5} : formulaire pré-rempli ;</li>
+ *   <li>{@code POST /admin/users/edit} avec {@code id}, {@code firstName}, {@code lastName} :
+ *       {@code UserService.updateName}, puis retour à {@code /admin/users}.</li>
+ * </ul>
+ * Son propre compte se modifie dans {@code /profile} (le nom y est verrouillé).
  */
 @WebServlet("/admin/users/edit")
 public class AdminUserEditServlet extends BaseServlet {
 
+    /** Service métier des utilisateurs. */
     private final UserService userService = new UserService();
 
+    /**
+     * Affiche le formulaire de correction du nom de l'utilisateur {@code id}.
+     * <p>
+     * Si l'administrateur vise son propre compte, il est redirigé vers {@code /profile}.
+     * Un utilisateur introuvable donne une 404.
+     *
+     * @param req  requête HTTP (paramètre {@code id})
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         SessionUser admin = user(req);
@@ -41,6 +57,19 @@ public class AdminUserEditServlet extends BaseServlet {
         render(req, resp, Views.ADMIN_USER_EDIT);
     }
 
+    /**
+     * Enregistre le nouveau nom de l'utilisateur.
+     * <p>
+     * La servlet vérifie le prénom et le nom, puis le service vérifie les droits
+     * (administrateur, et pas sur son propre compte). En cas de succès, retour à la liste
+     * des utilisateurs avec un message ; sinon, le formulaire est réaffiché en 400 avec
+     * les erreurs et la saisie.
+     *
+     * @param req  requête HTTP (champs {@code id}, {@code firstName}, {@code lastName})
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         SessionUser admin = user(req);

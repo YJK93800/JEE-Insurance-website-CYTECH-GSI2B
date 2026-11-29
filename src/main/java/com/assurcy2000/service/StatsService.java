@@ -17,6 +17,12 @@ import java.util.TreeSet;
 
 import static com.assurcy2000.security.Permission.STATS_READ;
 
+/**
+ * Statistiques de la page « Statistiques » (administrateur et agent).
+ * <p>
+ * Les comptages simples passent par les DAO Hibernate, les agrégats (sommes, moyennes, regroupements
+ * par mois) par {@code StatsJdbcDao} ; tout est lu dans une seule transaction.
+ */
 public class StatsService {
 
     private final ContractDao contractDao;
@@ -25,10 +31,22 @@ public class StatsService {
     private final StatsJdbcDao jdbcDao; // SQL direct, sur la connexion de la transaction en cours
     private final TransactionRunner tx;
 
+    /**
+     * Crée le service avec ses DAO et des transactions Hibernate.
+     */
     public StatsService() {
         this(new ContractDao(), new ClaimDao(), new UserDao(), new StatsJdbcDao(), new HibernateTransactionRunner());
     }
 
+    /**
+     * Constructeur avec dépendances injectées (utilisé par les tests).
+     *
+     * @param contractDao DAO des contrats
+     * @param claimDao    DAO des sinistres
+     * @param userDao     DAO des utilisateurs
+     * @param jdbcDao     DAO des statistiques en SQL
+     * @param tx          exécute le code dans une transaction
+     */
     public StatsService(ContractDao contractDao, ClaimDao claimDao, UserDao userDao, StatsJdbcDao jdbcDao,
                         TransactionRunner tx) {
         this.contractDao = contractDao;
@@ -38,6 +56,14 @@ public class StatsService {
         this.tx = tx;
     }
 
+    /**
+     * Calcule toutes les statistiques affichées.
+     * <p>
+     * Droit requis : {@code STATS_READ}.
+     *
+     * @param actor agent ou administrateur connecté
+     * @return les statistiques
+     */
     public StatsView dashboard(SessionUser actor) {
         Policy.require(actor, STATS_READ);
         return tx.inTransaction(() -> {
@@ -59,6 +85,12 @@ public class StatsService {
         });
     }
 
+    /**
+     * Réunit les mois de plusieurs séries, pour que les graphiques partagent le même axe.
+     *
+     * @param series séries indexées par mois ({@code AAAA-MM})
+     * @return tous les mois présents dans au moins une série, du plus ancien au plus récent
+     */
     @SafeVarargs
     static List<String> mergeMonths(Map<String, ?>... series) {
         TreeSet<String> months = new TreeSet<>();

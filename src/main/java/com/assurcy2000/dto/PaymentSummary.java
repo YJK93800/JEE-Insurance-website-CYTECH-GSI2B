@@ -11,13 +11,21 @@ import java.util.Comparator;
 /**
  * Chiffres affichés en haut des pages de paiements, calculés sur tous les paiements visibles
  * (avant le filtre de l'onglet).
- *   totalPaid      somme des paiements effectués
- *   totalDue       somme des échéances dues à ce jour et non payées
- *   lateCount      nombre d'échéances en retard
- *   nextDue        prochaine échéance à venir (null s'il n'y en a pas)
+ *
+ * @param totalPaid somme des paiements effectués
+ * @param totalDue  somme des échéances dues à ce jour et non payées
+ * @param lateCount nombre d'échéances en retard
+ * @param nextDue   prochaine échéance à venir ({@code null} s'il n'y en a pas)
  */
 public record PaymentSummary(BigDecimal totalPaid, BigDecimal totalDue, long lateCount, Payment nextDue) {
 
+    /**
+     * Calcule le résumé d'une liste de paiements.
+     *
+     * @param payments paiements visibles par l'utilisateur
+     * @param today    date du jour, qui sépare les échéances dues des échéances à venir
+     * @return le résumé calculé
+     */
     public static PaymentSummary of(Collection<Payment> payments, LocalDate today) {
         BigDecimal paid = BigDecimal.ZERO;
         BigDecimal due = BigDecimal.ZERO;

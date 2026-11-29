@@ -3,8 +3,9 @@ package com.assurcy2000.dto.request;
 import com.assurcy2000.model.enums.ContractStatus;
 
 /**
- * Filtres de la recherche de contrats (agent/contracts.jsp).
- * Chaque critère vaut null quand il n'est pas utilisé : la recherche vide renvoie tous les contrats.
+ * Filtres de la recherche de contrats ({@code agent/contracts.jsp}).
+ * <p>
+ * Chaque critère vaut {@code null} quand il n'est pas utilisé : la recherche vide renvoie tous les contrats.
  *
  * @param keyword         numéro de contrat, nom, prénom ou email du client (partiel, sans casse)
  * @param status          statut exact

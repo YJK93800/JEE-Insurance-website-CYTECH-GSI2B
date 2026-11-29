@@ -7,6 +7,28 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Statistiques affichées par {@code admin/stats.jsp} (administrateur et agent), calculées par
+ * {@code StatsService}.
+ * <p>
+ * Record lu tel quel par l'EL des JSP (EL 6, Tomcat 11) : {@code ${stats.clientCount}}… Les
+ * indicateurs dérivés (totaux, taux, maximums des barres) sont calculés par les méthodes du record.
+ *
+ * @param clientCount           nombre de clients
+ * @param newClientCount        nombre de nouveaux clients ces 30 derniers jours
+ * @param clientsByType         nombre de clients par type d'assurance (nom du type → nombre)
+ * @param contractsByStatus     nombre de contrats par statut
+ * @param claimsByStatus        nombre de sinistres par statut
+ * @param activePremiums        somme des primes mensuelles des contrats actifs
+ * @param paymentsReceived      somme des paiements encaissés
+ * @param indemnitiesPaid       somme des indemnisations versées
+ * @param averageProcessingDays délai moyen déclaration → indemnisation, en jours ;
+ *                              {@code null} si aucun sinistre indemnisé
+ * @param months                mois affichés sur l'axe des graphiques
+ * @param revenueByMonth        paiements encaissés par mois
+ * @param indemnitiesByMonth    indemnisations versées par mois
+ * @param contractsByMonth      nombre de contrats commencés par mois
+ */
 public record StatsView(
         long clientCount,
         long newClientCount,
@@ -29,8 +51,11 @@ public record StatsView(
     /** Nombre total de contrats, tous statuts confondus. */
     public long contractTotal() { return sum(contractsByStatus); }
 
+    /** @return nombre de contrats actifs */
     public long activeContracts() { return contractsByStatus.getOrDefault(ContractStatus.ACTIF, 0L); }
+    /** @return nombre de contrats expirés */
     public long expiredContracts() { return contractsByStatus.getOrDefault(ContractStatus.EXPIRE, 0L); }
+    /** @return nombre de contrats résiliés */
     public long terminatedContracts() { return contractsByStatus.getOrDefault(ContractStatus.RESILIE, 0L); }
 
     /** Plus grand nombre de clients pour un type d'assurance (largeur à 100 % des barres). */
@@ -47,6 +72,7 @@ public record StatsView(
         return claimsByStatus.getOrDefault(ClaimStatus.ACCEPTE, 0L) + claimsByStatus.getOrDefault(ClaimStatus.INDEMNISE, 0L);
     }
 
+    /** @return nombre de sinistres refusés */
     public long refusedClaims() { return claimsByStatus.getOrDefault(ClaimStatus.REFUSE, 0L); }
 
     /** Part des sinistres acceptés parmi ceux qui sont tranchés (acceptés ou refusés) ; null si aucun n'est tranché. */
@@ -61,10 +87,18 @@ public record StatsView(
                 : indemnitiesPaid.doubleValue() / paymentsReceived.doubleValue();
     }
 
+    /**
+     * @param counts compteurs par catégorie
+     * @return la somme des compteurs
+     */
     private static long sum(Map<?, Long> counts) {
         return counts.values().stream().mapToLong(Long::longValue).sum();
     }
 
+    /**
+     * @param counts compteurs par catégorie
+     * @return le plus grand compteur, ou 0 si la map est vide
+     */
     private static long max(Map<?, Long> counts) {
         return counts.values().stream().mapToLong(Long::longValue).max().orElse(0);
     }

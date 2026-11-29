@@ -28,29 +28,47 @@ import java.util.Map;
 import java.util.LinkedHashMap;
 
 /**
- * GET  /client/claims                → mes sinistres
- * GET  /client/claims?id=3           → détail d'un de mes sinistres (historique, pièces justificatives)
- * GET  /client/claims?new=1          → formulaire de déclaration
- * GET  /client/claims?attachment=7   → télécharger une de mes pièces justificatives
- * POST /client/claims                → déclarer un sinistre (multipart, champ fichiers "attachments")
- * POST /client/claims  action=attachments, id → ajouter des pièces à un de mes sinistres
- *
- * Les saisies sont vérifiées ici (Validation) avant l'appel au service ; ClaimService vérifie ensuite
- * ce qui demande la base (contrat du client et actif, date dans la période, nombre de pièces déjà jointes).
- *
+ * Sinistres du client connecté.
+ * <ul>
+ *   <li>{@code GET  /client/claims} : mes sinistres ;</li>
+ *   <li>{@code GET  /client/claims?id=3} : détail d'un de mes sinistres (historique, pièces justificatives) ;</li>
+ *   <li>{@code GET  /client/claims?new=1} : formulaire de déclaration ;</li>
+ *   <li>{@code GET  /client/claims?attachment=7} : télécharger une de mes pièces justificatives ;</li>
+ *   <li>{@code POST /client/claims} : déclarer un sinistre (multipart, champ fichiers {@code "attachments"}) ;</li>
+ *   <li>{@code POST /client/claims} avec {@code action=attachments} et {@code id} : ajouter des pièces
+ *       à un de mes sinistres.</li>
+ * </ul>
+ * Les saisies sont vérifiées ici ({@link Validation}) avant l'appel au service ; {@link ClaimService}
+ * vérifie ensuite ce qui demande la base (contrat du client et actif, date dans la période, nombre de
+ * pièces déjà jointes).
+ * <p>
  * Limites multipart volontairement larges (30 Mo) : la vraie règle (5 Mo par fichier, 5 fichiers)
- * est vérifiée par Validation.attachments pour afficher un message clair. Au-delà de 30 Mo, Tomcat abandonne la
- * lecture de la requête et le jeton CSRF n'est pas lu : 403. app.js bloque ce cas avant l'envoi.
+ * est vérifiée par {@code Validation.attachments} pour afficher un message clair. Au-delà de 30 Mo,
+ * Tomcat abandonne la lecture de la requête et le jeton CSRF n'est pas lu : 403. {@code app.js}
+ * bloque ce cas avant l'envoi.
  */
 @WebServlet("/client/claims")
 @MultipartConfig(fileSizeThreshold = 1024 * 1024, maxFileSize = 30L * 1024 * 1024, maxRequestSize = 30L * 1024 * 1024)
 public class ClientClaimsServlet extends BaseServlet {
 
+    /** Nom du champ de formulaire qui contient les fichiers joints. */
     private static final String FILES_FIELD = "attachments";
 
+    /** Service métier des sinistres et de leurs pièces justificatives. */
     private final ClaimService claimService = new ClaimService();
+    /** Service des contrats (liste des contrats actifs pour le formulaire de déclaration). */
     private final ContractService contractService = new ContractService();
 
+    /**
+     * Aiguille les requêtes GET selon le paramètre présent :
+     * {@code attachment} (téléchargement d'une pièce), {@code new} (formulaire de déclaration),
+     * {@code id} (détail d'un sinistre) ; sans paramètre, liste des sinistres du client.
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         SessionUser user = user(req);
@@ -67,6 +85,25 @@ public class ClientClaimsServlet extends BaseServlet {
         }
     }
 
+    /**
+     * Déclare un nouveau sinistre, ou ajoute des pièces si {@code action=attachments}.
+     * <p>
+     * Déroulement de la déclaration :
+     * <ol>
+     *   <li>la servlet vérifie et convertit les saisies (contrat, date, type, description,
+     *       montant estimé, fichiers) ;</li>
+     *   <li>le service vérifie que le contrat appartient au client, qu'il est actif et que
+     *       le sinistre a eu lieu pendant sa période, puis enregistre la déclaration ;</li>
+     *   <li>en cas de succès, redirection vers le détail du sinistre créé.</li>
+     * </ol>
+     * En cas d'erreur, le formulaire est réaffiché en 400 avec les messages et la saisie.
+     *
+     * @param req  requête HTTP multipart (champs {@code contractId}, {@code claimDate}, {@code type},
+     *             {@code description}, {@code estimatedAmount}, {@code attachments})
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP ou de la lecture multipart
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         SessionUser user = user(req);
@@ -102,6 +139,20 @@ public class ClientClaimsServlet extends BaseServlet {
         showForm(req, resp, user);
     }
 
+    /**
+     * Ajoute des pièces justificatives à un sinistre existant du client.
+     * <p>
+     * La servlet vérifie les fichiers (au moins un, nombre, taille, type réel), puis le
+     * service vérifie le statut du dossier et le total avec les pièces déjà jointes.
+     * En cas de succès, redirection vers la section des pièces du sinistre ; sinon, la
+     * page de détail est réaffichée en 400 avec les erreurs.
+     *
+     * @param req  requête HTTP multipart (paramètre {@code id} et champ {@code attachments})
+     * @param resp réponse HTTP
+     * @param user client connecté
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP ou de la lecture multipart
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     private void addAttachments(HttpServletRequest req, HttpServletResponse resp, SessionUser user)
             throws ServletException, IOException {
         Long id = idParam(req, "id");
@@ -127,7 +178,16 @@ public class ClientClaimsServlet extends BaseServlet {
         showDetail(req, resp, user, id);
     }
 
-    /** Fichiers du champ "attachments" ; un champ laissé vide envoie une partie sans nom, ignorée ici. */
+    /**
+     * Récupère les fichiers envoyés dans le champ {@value #FILES_FIELD}.
+     * <p>
+     * Un champ fichier laissé vide envoie une partie sans nom de fichier : elle est ignorée.
+     *
+     * @param req requête HTTP multipart
+     * @return les fichiers envoyés (liste vide si aucun)
+     * @throws IOException      en cas d'erreur de lecture
+     * @throws ServletException si la requête n'est pas multipart ou dépasse les limites
+     */
     private static List<UploadedFile> files(HttpServletRequest req) throws IOException, ServletException {
         List<UploadedFile> files = new ArrayList<>();
         for (Part part : req.getParts()) {
@@ -139,6 +199,16 @@ public class ClientClaimsServlet extends BaseServlet {
         return files;
     }
 
+    /**
+     * Affiche le détail d'un sinistre du client : le sinistre, son historique et ses pièces.
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @param user client connecté
+     * @param id   identifiant du sinistre
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     private void showDetail(HttpServletRequest req, HttpServletResponse resp, SessionUser user, Long id)
             throws ServletException, IOException {
         req.setAttribute("claim", claimService.get(user, id));
@@ -147,6 +217,16 @@ public class ClientClaimsServlet extends BaseServlet {
         render(req, resp, Views.CLIENT_CLAIM);
     }
 
+    /**
+     * Affiche le formulaire de déclaration, avec les contrats actifs du client et
+     * les types de sinistre possibles.
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @param user client connecté
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     private void showForm(HttpServletRequest req, HttpServletResponse resp, SessionUser user)
             throws ServletException, IOException {
         req.setAttribute("contracts", contractService.listOwnActive(user));

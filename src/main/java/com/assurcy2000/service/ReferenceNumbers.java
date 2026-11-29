@@ -11,12 +11,19 @@ import java.util.function.Function;
  */
 final class ReferenceNumbers {
 
+    /**
+     * Classe utilitaire : pas d'instance.
+     */
     private ReferenceNumbers() {}
 
     /**
-     * @param prefix        début du numéro, ex. "CTR-"
+     * Calcule le numéro suivant pour l'année en cours : plus grand numéro de l'année + 1, ou 1 s'il
+     * n'y en a pas encore.
+     *
+     * @param prefix        début du numéro, ex. {@code "CTR-"}
      * @param digits        largeur du compteur (complété par des zéros)
-     * @param maxWithPrefix plus grand numéro existant qui commence par "PRÉFIXE-ANNÉE-" (requête du DAO)
+     * @param maxWithPrefix plus grand numéro existant qui commence par {@code "PRÉFIXE-ANNÉE-"} (requête du DAO)
+     * @return le numéro suivant, ex. {@code CTR-2026-0042}
      */
     static String next(String prefix, int digits, Function<String, Optional<String>> maxWithPrefix) {
         String yearPrefix = prefix + Year.now().getValue() + "-";

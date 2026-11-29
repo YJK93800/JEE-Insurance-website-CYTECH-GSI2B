@@ -22,7 +22,7 @@ import static com.assurcy2000.security.Permission.GUARANTEE_MANAGE;
 /**
  * Garanties (section 2.4) : responsabilité civile, vol, incendie…
  * Lecture du catalogue pour tout utilisateur connecté ; création, modification et suppression par l'agent.
- *
+ * <p>
  * Le format des saisies (longueurs, montants) est vérifié par la servlet avec Validation ;
  * ici, les règles qui demandent la base : nom unique, garantie utilisée par un contrat.
  */
@@ -31,20 +31,41 @@ public class GuaranteeService {
     private final GuaranteeDao guaranteeDao;
     private final TransactionRunner tx;
 
+    /**
+     * Crée le service avec ses DAO et des transactions Hibernate.
+     */
     public GuaranteeService() { this(new GuaranteeDao(), new HibernateTransactionRunner()); }
 
+    /**
+     * Constructeur avec dépendances injectées (utilisé par les tests).
+     *
+     * @param guaranteeDao DAO des garanties
+     * @param tx           exécute le code dans une transaction
+     */
     public GuaranteeService(GuaranteeDao guaranteeDao, TransactionRunner tx) {
         this.guaranteeDao = guaranteeDao;
         this.tx = tx;
     }
 
-    /** Garanties actives (formulaire de contrat, types d'assurance). */
+    /**
+     * Garanties actives (formulaire de contrat, types d'assurance).
+     *
+     * @param actor utilisateur connecté
+     * @return les garanties actives, triées par nom
+     */
     public List<Guarantee> listActive(SessionUser actor) {
         Policy.requireLoggedIn(actor);
         return tx.inTransaction(guaranteeDao::findAllActive);
     }
 
-    /** Page de gestion de l'agent : toutes les garanties, avec le nombre de contrats de chacune. */
+    /**
+     * Page de gestion de l'agent : toutes les garanties, avec le nombre de contrats de chacune.
+     * <p>
+     * Droit requis : {@code GUARANTEE_MANAGE}.
+     *
+     * @param actor agent connecté
+     * @return une ligne par garantie, triées par nom
+     */
     public List<GuaranteeRow> listForAgent(SessionUser actor) {
         Policy.require(actor, GUARANTEE_MANAGE);
         return tx.inTransaction(() -> {
@@ -55,12 +76,31 @@ public class GuaranteeService {
         });
     }
 
-    /** Une garantie, pour le formulaire de modification. */
+    /**
+     * Une garantie, pour le formulaire de modification.
+     * <p>
+     * Droit requis : {@code GUARANTEE_MANAGE}.
+     *
+     * @param actor agent connecté
+     * @param id    identifiant de la garantie
+     * @return la garantie
+     * @throws NotFoundException si la garantie n'existe pas
+     */
     public Guarantee get(SessionUser actor, Long id) {
         Policy.require(actor, GUARANTEE_MANAGE);
         return tx.inTransaction(() -> find(id));
     }
 
+    /**
+     * Crée une garantie.
+     * <p>
+     * Droit requis : {@code GUARANTEE_MANAGE}.
+     *
+     * @param actor agent connecté
+     * @param req   saisie du formulaire
+     * @return la garantie créée
+     * @throws ValidationException si un champ est invalide, si la franchise dépasse le plafond ou si le nom est déjà pris
+     */
     public Guarantee create(SessionUser actor, GuaranteeRequest req) {
         Policy.require(actor, GUARANTEE_MANAGE);
         String name = checkFields(req);
@@ -75,6 +115,15 @@ public class GuaranteeService {
     /**
      * Modifie une garantie. Les contrats qui l'utilisent la voient changer aussi :
      * une garantie est partagée, elle n'est pas copiée dans chaque contrat.
+     * <p>
+     * Droit requis : {@code GUARANTEE_MANAGE}.
+     *
+     * @param actor agent connecté
+     * @param id    identifiant de la garantie
+     * @param req   saisie du formulaire
+     * @return la garantie modifiée
+     * @throws NotFoundException si la garantie n'existe pas
+     * @throws ValidationException si un champ est invalide, si la franchise dépasse le plafond ou si le nom est déjà pris
      */
     public Guarantee update(SessionUser actor, Long id, GuaranteeRequest req) {
         Policy.require(actor, GUARANTEE_MANAGE);
@@ -94,6 +143,10 @@ public class GuaranteeService {
      * Supprime une garantie qu'aucun contrat n'utilise (sinon les contrats perdraient une garantie souscrite).
      * La base la retire aussi des types d'assurance qui la proposaient (ON DELETE CASCADE).
      * @return le nom de la garantie supprimée, pour le message de confirmation
+     * @param actor agent connecté
+     * @param id    identifiant de la garantie
+     * @throws NotFoundException si la garantie n'existe pas
+     * @throws ValidationException si un contrat utilise la garantie
      */
     public String delete(SessionUser actor, Long id) {
         Policy.require(actor, GUARANTEE_MANAGE);
@@ -108,6 +161,11 @@ public class GuaranteeService {
         });
     }
 
+    /**
+     * @param id identifiant de la garantie
+     * @return la garantie
+     * @throws NotFoundException si l'id est {@code null} ou si la garantie n'existe pas
+     */
     private Guarantee find(Long id) {
         if (id == null) throw new NotFoundException("Garantie introuvable.");
         return guaranteeDao.findById(id).orElseThrow(() -> new NotFoundException("Garantie introuvable."));
@@ -117,6 +175,8 @@ public class GuaranteeService {
      * Contrôles sans base, en filet de sécurité si la servlet a laissé passer quelque chose,
      * et règle entre les deux montants : franchise inférieure ou égale au plafond.
      * @return le nom nettoyé
+     * @param req saisie du formulaire
+     * @throws ValidationException si un contrôle échoue
      */
     private static String checkFields(GuaranteeRequest req) {
         Map<String, String> errors = new HashMap<>();
@@ -136,7 +196,13 @@ public class GuaranteeService {
         return name;
     }
 
-    /** Nom unique, sans tenir compte de la garantie en cours de modification (selfId). */
+    /**
+     * Nom unique, sans tenir compte de la garantie en cours de modification (selfId).
+     *
+     * @param name   nom à vérifier
+     * @param selfId id de la garantie modifiée ({@code null} en création)
+     * @throws ValidationException si une autre garantie porte déjà ce nom
+     */
     private void checkNameFree(String name, Long selfId) {
         guaranteeDao.findByName(name)
                 .filter(other -> !other.getId().equals(selfId))

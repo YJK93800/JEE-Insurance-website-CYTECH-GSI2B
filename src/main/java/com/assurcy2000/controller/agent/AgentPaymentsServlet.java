@@ -29,21 +29,46 @@ import java.util.Map;
 
 /**
  * Paiements de tous les clients.
- *   GET  /agent/payments[?filter=paid|pending|due][&q=…][&contractId=12][&pay=ID]
- *        liste avec onglets et recherche ; pay=ID pré-sélectionne une échéance dans le formulaire
- *   POST /agent/payments  paymentId, paymentMethod, paymentDate -> l'échéance devient EFFECTUE
- *   GET  /admin/payments[…] admin : mêmes listes, consultation seule (pas de formulaire)
+ * <ul>
+ *   <li>{@code GET  /agent/payments[?filter=paid|pending|due][&q=…][&contractId=12][&pay=ID]} :
+ *       liste avec onglets et recherche ; {@code pay=ID} pré-sélectionne une échéance dans le formulaire ;</li>
+ *   <li>{@code POST /agent/payments} avec {@code paymentId}, {@code paymentMethod}, {@code paymentDate} :
+ *       l'échéance devient {@code EFFECTUE} ;</li>
+ *   <li>{@code GET  /admin/payments[…]} : admin, mêmes listes en consultation seule (pas de formulaire).</li>
+ * </ul>
  */
 @WebServlet({"/agent/payments", "/admin/payments"})
 public class AgentPaymentsServlet extends BaseServlet {
 
+    /** Service métier des paiements. */
     private final PaymentService paymentService = new PaymentService();
 
+    /**
+     * Affiche la liste des paiements (voir {@link #show}).
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         show(req, resp, user(req));
     }
 
+    /**
+     * Enregistre le paiement d'une échéance.
+     * <p>
+     * La servlet vérifie les saisies (échéance, mode et date de paiement), puis le
+     * service vérifie que l'échéance n'est ni payée ni annulée et que la date n'est pas
+     * dans le futur. En cas de succès, redirection vers l'onglet des paiements effectués ;
+     * sinon, la page est réaffichée en 400 avec les erreurs.
+     *
+     * @param req  requête HTTP (champs {@code paymentId}, {@code paymentMethod}, {@code paymentDate})
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         SessionUser user = user(req);
@@ -73,7 +98,22 @@ public class AgentPaymentsServlet extends BaseServlet {
         show(req, resp, user);
     }
 
-    /** Les erreurs éventuelles sont posées par rejectForm. */
+    /**
+     * Prépare et affiche la page des paiements.
+     * <p>
+     * La liste est filtrée par onglet ({@code filter}), recherche ({@code q}) et contrat
+     * ({@code contractId}) ; le résumé est calculé sur tous les paiements visibles.
+     * Si l'utilisateur a la permission {@link Permission#PAYMENT_WRITE} (agent), le formulaire
+     * d'encaissement est préparé : échéances à payer, échéance pré-sélectionnée (celle du POST
+     * en erreur, sinon {@code ?pay=ID}) et modes de paiement. Les erreurs éventuelles ont déjà
+     * été posées par {@code rejectForm}.
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @param user utilisateur connecté (agent ou administrateur)
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     private void show(HttpServletRequest req, HttpServletResponse resp, SessionUser user)
             throws ServletException, IOException {
         Long contractId = optionalIdParam(req, "contractId");

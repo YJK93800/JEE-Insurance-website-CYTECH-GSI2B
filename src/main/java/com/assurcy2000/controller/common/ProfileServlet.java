@@ -20,21 +20,48 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Profil de l'utilisateur connecté, commun aux trois rôles :
- * informations personnelles (email, date de naissance, téléphone, adresse) et mot de passe.
- * Hérite de BaseServlet : encodage UTF-8, NotFound/Forbidden convertis en 404/403, user(req) jamais null.
+ * Page de profil de l'utilisateur connecté, commune aux trois rôles (client, agent, administrateur).
+ * <p>
+ * URL : {@code /profile}. La page contient deux formulaires :
+ * <ul>
+ *   <li>informations personnelles (email, date de naissance, téléphone, adresse) ;</li>
+ *   <li>changement de mot de passe.</li>
+ * </ul>
+ * Hérite de {@link BaseServlet} : encodage UTF-8, {@code NotFoundException} /
+ * {@code ForbiddenException} convertis en 404 / 403, et {@code user(req)} jamais {@code null}.
  */
 @WebServlet("/profile")
 public class ProfileServlet extends BaseServlet {
 
+    /** Service métier des utilisateurs (lecture du compte, mise à jour, mot de passe). */
     private final UserService userService = new UserService();
 
+    /**
+     * Affiche la page de profil, pré-remplie avec les informations de l'utilisateur connecté.
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         loadUser(req);
         render(req, resp, Views.PROFILE);
     }
 
+    /**
+     * Traite l'envoi de l'un des deux formulaires de la page.
+     * <p>
+     * Le champ caché {@code action} indique lequel : {@code "password"} pour le
+     * changement de mot de passe, {@code "details"} pour les informations
+     * personnelles. Toute autre valeur donne une réponse 400.
+     *
+     * @param req  requête HTTP contenant les champs du formulaire
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         // Les deux formulaires de common/profile.jsp envoient un champ caché "action"
@@ -45,6 +72,20 @@ public class ProfileServlet extends BaseServlet {
         }
     }
 
+    /**
+     * Change le mot de passe de l'utilisateur connecté.
+     * <p>
+     * La servlet vérifie d'abord les saisies (mot de passe actuel renseigné,
+     * nouveau mot de passe valide et identique à la confirmation), puis le
+     * service vérifie que le mot de passe actuel est correct. En cas d'erreur,
+     * la page est réaffichée en 400 ; sinon, un message de succès est affiché
+     * après redirection vers {@code /profile}.
+     *
+     * @param req  requête HTTP (champs {@code oldPassword}, {@code password}, {@code confirmation})
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     private void changePassword(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         // Noms des champs = attributs "name" des <ui:field> de profile.jsp (les erreurs s'affichent sous ces champs)
         String oldPassword = RequestParams.raw(req, "oldPassword");
@@ -72,6 +113,23 @@ public class ProfileServlet extends BaseServlet {
         redirect(req, resp, "/profile");
     }
 
+    /**
+     * Met à jour les informations personnelles de l'utilisateur connecté.
+     * <p>
+     * Déroulement :
+     * <ol>
+     *   <li>la servlet vérifie le format des saisies ({@link Validation}) ;</li>
+     *   <li>le service vérifie ce qui demande la base (email déjà utilisé par un autre compte)
+     *       et enregistre les modifications ;</li>
+     *   <li>l'utilisateur gardé en session est mis à jour (son email peut avoir changé).</li>
+     * </ol>
+     * En cas d'erreur, la page est réaffichée en 400 avec les messages sous les champs.
+     *
+     * @param req  requête HTTP (champs {@code email}, {@code birthDate}, {@code phone}, {@code address})
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     private void updateDetails(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         // 1. Vérification des saisies par la servlet ; on garde les valeurs nettoyées renvoyées par Validation
         Map<String, String> errors = new LinkedHashMap<>();
@@ -103,7 +161,17 @@ public class ProfileServlet extends BaseServlet {
         redirect(req, resp, "/profile");
     }
 
-    /** Réaffiche la page en 400 avec les erreurs (et l'utilisateur, pour remplir le formulaire d'informations). */
+    /**
+     * Réaffiche la page de profil en 400 avec les erreurs de validation.
+     * <p>
+     * L'utilisateur est rechargé pour remplir le formulaire d'informations.
+     *
+     * @param req    requête HTTP
+     * @param resp   réponse HTTP
+     * @param errors erreurs à afficher : nom du champ → message
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     private void showForm(HttpServletRequest req, HttpServletResponse resp, Map<String, String> errors)
             throws ServletException, IOException {
         rejectForm(req, resp, errors);
@@ -111,7 +179,12 @@ public class ProfileServlet extends BaseServlet {
         render(req, resp, Views.PROFILE);
     }
 
-    /** Met l'utilisateur connecté en attribut "user", lu par profile.jsp. */
+    /**
+     * Charge depuis la base l'utilisateur connecté et le place dans l'attribut
+     * de requête {@code "user"}, lu par {@code profile.jsp}.
+     *
+     * @param req requête HTTP
+     */
     private void loadUser(HttpServletRequest req) {
         SessionUser current = user(req);
         User user = userService.getById(current, current.id());

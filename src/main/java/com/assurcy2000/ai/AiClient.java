@@ -26,11 +26,11 @@ public interface AiClient {
     record Turn(String role, String content) { }
 
     /**
-     * Envoie une question au modèle et renvoie sa réponse textuelle.
+     * Envoie une question au modèle et renvoie sa réponse.
      *
-     * @param systemPrompt instructions système qui cadrent le comportement du
+     * @param systemPrompt instructions qui commande à l'IA son comportement du
      *                     modèle (rôle, ton, contexte du client, règles à respecter)
-     * @param history      tours précédents de la conversation, du plus ancien au
+     * @param history      Discussion précédents de la conversation, du plus ancien au
      *                     plus récent ; peut être vide mais jamais {@code null}
      * @param question     nouvelle question posée par le client
      * @return le texte de la réponse générée par le modèle, jamais vide

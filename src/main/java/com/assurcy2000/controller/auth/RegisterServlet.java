@@ -18,11 +18,30 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Création d'un compte client.
+ * <p>
+ * URL : {@code /register}, page publique (laissée passer par {@code AuthFilter}).
+ * Les saisies sont vérifiées par la servlet avant tout enregistrement ; le
+ * service vérifie ensuite ce qui demande la base (email déjà utilisé).
+ */
 @WebServlet("/register")
 public class RegisterServlet extends BaseServlet {
 
+    /** Service d'authentification, qui crée le compte. */
     private final AuthService authService = new AuthService();
 
+    /**
+     * Affiche le formulaire d'inscription.
+     * <p>
+     * Si l'utilisateur est déjà connecté, il est redirigé directement vers
+     * l'accueil de son rôle.
+     *
+     * @param req  requête HTTP
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         SessionUser current = UserSession.currentUser(req);
@@ -30,6 +49,25 @@ public class RegisterServlet extends BaseServlet {
         render(req, resp, Views.REGISTER);
     }
 
+    /**
+     * Traite le formulaire d'inscription.
+     * <p>
+     * Déroulement :
+     * <ol>
+     *   <li>la servlet vérifie le format de chaque champ (voir {@link #validate}) ;</li>
+     *   <li>si tout est valide, le service crée le compte (et refuse un email déjà utilisé) ;</li>
+     *   <li>en cas de succès, redirection vers {@code /login} avec un message de confirmation.</li>
+     * </ol>
+     * En cas d'erreur, le formulaire est réaffiché en 400 avec les messages sous
+     * chaque champ et les valeurs déjà saisies, sauf les mots de passe.
+     *
+     * @param req  requête HTTP (champs {@code firstName}, {@code lastName}, {@code email},
+     *             {@code phone}, {@code birthDate}, {@code address}, {@code password},
+     *             {@code confirmation})
+     * @param resp réponse HTTP
+     * @throws ServletException en cas d'erreur lors du rendu de la JSP
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         RegisterRequest form = new RegisterRequest(
@@ -64,6 +102,13 @@ public class RegisterServlet extends BaseServlet {
         render(req, resp, Views.REGISTER);
     }
 
+    /**
+     * Vérifie le format de tous les champs du formulaire d'inscription.
+     *
+     * @param form données saisies par l'utilisateur
+     * @return les erreurs trouvées (nom du champ → message), dans l'ordre du
+     *         formulaire ; vide si tout est valide
+     */
     private static Map<String, String> validate(RegisterRequest form) {
         Map<String, String> errors = new LinkedHashMap<>();
         Validation.firstName(form.firstName(), errors);

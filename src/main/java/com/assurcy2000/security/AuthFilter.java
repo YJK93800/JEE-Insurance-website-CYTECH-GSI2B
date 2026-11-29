@@ -6,8 +6,27 @@ import jakarta.servlet.http.*;
 
 import java.io.IOException;
 
+/**
+ * Filtre de connexion : toute page qui n'est pas publique demande un utilisateur connecté.
+ * <p>
+ * Un visiteur non connecté est redirigé vers {@code /login} ; pour une requête GET, la page
+ * demandée est mémorisée pour y revenir après la connexion. Pour un utilisateur connecté, le
+ * filtre met {@code currentUser} en attribut de requête et interdit la mise en cache des pages.
+ * <p>
+ * Ordre des filtres (web.xml) : CSRF → connexion → rôle.
+ */
 public class AuthFilter implements Filter {
 
+    /**
+     * Laisse passer les pages publiques et les utilisateurs connectés ; redirige les autres
+     * vers la page de connexion.
+     *
+     * @param request  requête HTTP
+     * @param response réponse HTTP
+     * @param chain    suite des filtres
+     * @throws IOException      en cas d'erreur d'entrée/sortie
+     * @throws ServletException en cas d'erreur d'un filtre ou de la servlet
+     */
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
@@ -35,6 +54,12 @@ public class AuthFilter implements Filter {
         chain.doFilter(request, response);
     }
 
+    /**
+     * Pages accessibles sans être connecté : connexion, inscription, CSS et JavaScript.
+     *
+     * @param path chemin dans l'application (sans le contexte)
+     * @return {@code true} si la page est publique
+     */
     private static boolean isPublic(String path) {
         return path.equals("/login")
                 || path.equals("/register")

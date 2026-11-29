@@ -29,10 +29,20 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static com.assurcy2000.security.Permission.*;
+/**
+ * Contrats : création, modification, consultation et actions de statut (activer, suspendre,
+ * résilier, renouveler), ainsi que l'expiration automatique.
+ * <p>
+ * Les échéances de paiement suivent le contrat ({@link PaymentSchedule}), dans la même transaction.
+ * Un client ne voit que ses contrats ; un contrat qu'il ne peut pas lire est « introuvable » (404).
+ */
 public class ContractService {
 
     /** Numéros de contrat : CTR-<année>-<compteur sur 4 chiffres>, ex. CTR-2026-0001 (voir ReferenceNumbers). */
     static final String NUMBER_PREFIX = "CTR-";
+    /**
+     * Largeur du compteur des numéros de contrat.
+     */
     static final int NUMBER_DIGITS = 4;
 
     private final ContractDao contractDao;
@@ -42,11 +52,24 @@ public class ContractService {
     private final PaymentSchedule schedule;
     private final TransactionRunner tx;
 
+    /**
+     * Crée le service avec ses DAO, l'échéancier et des transactions Hibernate.
+     */
     public ContractService() {
         this(new ContractDao(), new UserDao(), new InsuranceTypeDao(), new GuaranteeDao(),
                 new PaymentSchedule(new PaymentDao()), new HibernateTransactionRunner());
     }
 
+    /**
+     * Constructeur avec dépendances injectées (utilisé par les tests).
+     *
+     * @param contractDao      DAO des contrats
+     * @param userDao          DAO des utilisateurs
+     * @param insuranceTypeDao DAO des types d'assurance
+     * @param guaranteeDao     DAO des garanties
+     * @param schedule         échéancier des paiements
+     * @param tx               exécute le code dans une transaction
+     */
     public ContractService(ContractDao contractDao, UserDao userDao, InsuranceTypeDao insuranceTypeDao,
                            GuaranteeDao guaranteeDao, PaymentSchedule schedule, TransactionRunner tx) {
         this.contractDao = contractDao;
@@ -62,6 +85,14 @@ public class ContractService {
      * ici on vérifie ce qui demande la base : client, type actif, garanties proposées par ce type.
      * Prime vide = prix de base du type. L'agent connecté devient le gestionnaire du contrat.
      * Les échéances mensuelles sont créées dans la même transaction (PaymentSchedule).
+     * <p>
+     * Droit requis : {@code CONTRACT_WRITE}.
+     *
+     * @param actor agent connecté
+     * @param req   formulaire de contrat, déjà vérifié par la servlet
+     * @return le contrat créé
+     * @throws ValidationException si le client n'existe pas, si le type est inconnu ou désactivé, ou si une garantie
+     *         n'est pas proposée par le type
      */
     public Contract create(SessionUser actor, CreateContractRequest req) {
         Policy.require(actor, CONTRACT_WRITE);
@@ -83,12 +114,24 @@ public class ContractService {
 
     /**
      * Modifie un contrat (même formulaire que la création).
-     * - Dates, prime et garanties : toujours modifiables (sauf contrat résilié ou expiré).
-     * - Client et type d'assurance : seulement tant que le contrat est EN_ATTENTE.
-     * - Statut : jamais ici, uniquement par les actions (activer, suspendre, résilier, renouveler).
-     * - Numéro : jamais.
+     * <ul>
+     *   <li>Dates, prime et garanties : toujours modifiables (sauf contrat résilié ou expiré).</li>
+     *   <li>Client et type d'assurance : seulement tant que le contrat est {@code EN_ATTENTE}.</li>
+     *   <li>Statut : jamais ici, uniquement par les actions (activer, suspendre, résilier, renouveler).</li>
+     *   <li>Numéro : jamais.</li>
+     * </ul>
      * Prime vide = prime actuelle conservée.
      * L'échéancier suit les nouvelles dates et la nouvelle prime (échéances payées inchangées).
+     * <p>
+     * Droit requis : {@code CONTRACT_WRITE}.
+     *
+     * @param actor agent connecté
+     * @param id    identifiant du contrat
+     * @param req   formulaire de contrat
+     * @return le contrat modifié
+     * @throws NotFoundException si le contrat n'existe pas
+     * @throws ValidationException si le contrat est résilié ou expiré, si le client ou le type change alors qu'il
+     *         n'est plus en attente, ou si une garantie n'est pas proposée par le type
      */
     public Contract update(SessionUser actor, Long id, CreateContractRequest req) {
         Policy.require(actor, CONTRACT_WRITE);
@@ -123,19 +166,36 @@ public class ContractService {
         });
     }
 
+    /**
+     * @param clientId identifiant du client
+     * @return le client
+     * @throws ValidationException si l'utilisateur n'existe pas ou n'est pas un client
+     */
     private User findClient(Long clientId) {
         return userDao.findById(clientId)
                 .filter(User::isClient)
                 .orElseThrow(() -> new ValidationException(Map.of("clientId", "Client introuvable.")));
     }
 
+    /**
+     * @param typeId identifiant du type d'assurance
+     * @return le type, avec ses garanties
+     * @throws ValidationException si le type n'existe pas ou est désactivé
+     */
     private InsuranceType findActiveType(Long typeId) {
         return insuranceTypeDao.findById(typeId)
                 .filter(InsuranceType::isActive)
                 .orElseThrow(() -> new ValidationException(Map.of("insuranceTypeId", "Type d'assurance introuvable ou désactivé.")));
     }
 
-    /** Les garanties choisies, à condition qu'elles soient toutes proposées par le type (sinon erreur sur le formulaire). */
+    /**
+     * Les garanties choisies, à condition qu'elles soient toutes proposées par le type (sinon erreur sur le formulaire).
+     *
+     * @param type         type d'assurance du contrat
+     * @param guaranteeIds garanties choisies
+     * @return les garanties choisies
+     * @throws ValidationException si une garantie n'est pas proposée par le type
+     */
     private Set<Guarantee> guaranteesOfType(InsuranceType type, Set<Long> guaranteeIds) {
         Set<Guarantee> guarantees = offeredBy(type, guaranteeIds);
         if (guarantees.size() != guaranteeIds.size()) {
@@ -145,7 +205,13 @@ public class ContractService {
         return guarantees;
     }
 
-    /** Parmi les garanties guaranteeIds, celles que le type propose (les autres sont ignorées). */
+    /**
+     * Parmi les garanties guaranteeIds, celles que le type propose (les autres sont ignorées).
+     *
+     * @param type         type d'assurance
+     * @param guaranteeIds garanties souhaitées
+     * @return les garanties souhaitées que le type propose
+     */
     private Set<Guarantee> offeredBy(InsuranceType type, Set<Long> guaranteeIds) {
         Set<Guarantee> guarantees = new HashSet<>();
         for (Guarantee g : guaranteeDao.findByInsuranceType(type.getId())) {
@@ -154,26 +220,48 @@ public class ContractService {
         return guarantees;
     }
 
-    /** Numéro suivant de l'année en cours, ex. CTR-2026-0001. */
+    /**
+     * Numéro suivant de l'année en cours, ex. CTR-2026-0001.
+     *
+     * @return le prochain numéro de contrat
+     */
     private String nextNumber() {
         return ReferenceNumbers.next(NUMBER_PREFIX, NUMBER_DIGITS, contractDao::findMaxNumberWithPrefix);
     }
 
     /**
-     * Client can only read his contracts, agent & admins can read any clients'  contracts
+     * Contrats visibles par l'utilisateur : un client ne lit que les siens, l'agent et l'admin
+     * lisent ceux de tous les clients.
+     *
+     * @param actor utilisateur connecté
+     * @return les contrats, du plus récent au plus ancien
      */
     public List<Contract> listFor(SessionUser actor) {
         if (Policy.readsAll(actor, CONTRACT_READ_ALL, CONTRACT_READ_OWN)) return tx.inTransaction(contractDao::findAll);
         return tx.inTransaction(() -> contractDao.findByClient(actor.id()));
     }
 
-    /** Page « Mes garanties » : les contrats en cours du client connecté, avec leurs garanties. */
+    /**
+     * Page « Mes garanties » : les contrats en cours du client connecté, avec leurs garanties.
+     * <p>
+     * Droit requis : {@code CONTRACT_READ_OWN}.
+     *
+     * @param actor client connecté
+     * @return les contrats en cours (actifs, suspendus, en attente)
+     */
     public List<Contract> listOwnWithGuarantees(SessionUser actor) {
         Policy.require(actor, CONTRACT_READ_OWN);
         return tx.inTransaction(() -> contractDao.findByClientWithGuarantees(actor.id(), ContractStatus.IN_FORCE));
     }
 
-    /** Contrats actifs du client connecté : ceux sur lesquels il peut déclarer un sinistre. */
+    /**
+     * Contrats actifs du client connecté : ceux sur lesquels il peut déclarer un sinistre.
+     * <p>
+     * Droit requis : {@code CONTRACT_READ_OWN}.
+     *
+     * @param actor client connecté
+     * @return les contrats actifs du client
+     */
     public List<Contract> listOwnActive(SessionUser actor) {
         Policy.require(actor, CONTRACT_READ_OWN);
         return tx.inTransaction(() -> contractDao.findByClient(actor.id()).stream()
@@ -182,7 +270,13 @@ public class ContractService {
     }
 
     /**
-     * A client can only read his own contracts, and not find someone else's contracts through their ids
+     * Un contrat, si l'utilisateur a le droit de le lire : un client ne lit que les siens et ne peut
+     * pas trouver le contrat d'un autre client à partir de son id.
+     *
+     * @param actor utilisateur connecté
+     * @param id    identifiant du contrat
+     * @return le contrat, avec ses garanties et le contrat qu'il renouvelle
+     * @throws NotFoundException si le contrat n'existe pas ou si l'utilisateur ne peut pas le lire
      */
     public Contract get(SessionUser actor, Long id) {
         return tx.inTransaction(() -> contractDao.findById(id)
@@ -190,7 +284,14 @@ public class ContractService {
                 .orElseThrow(() -> new NotFoundException("Contrat introuvable.")));
     }
 
-    /** Contrat issu du renouvellement de celui-ci, s'il existe (même règle d'accès que get). */
+    /**
+     * Contrat issu du renouvellement de celui-ci, s'il existe (même règle d'accès que get).
+     *
+     * @param actor utilisateur connecté
+     * @param id    identifiant du contrat renouvelé
+     * @return le contrat de renouvellement, ou {@link Optional#empty()} s'il n'y en a pas
+     * @throws NotFoundException si le contrat n'existe pas ou si l'utilisateur ne peut pas le lire
+     */
     public Optional<Contract> findRenewal(SessionUser actor, Long id) {
         return tx.inTransaction(() -> {
             Contract contract = get(actor, id);
@@ -198,7 +299,15 @@ public class ContractService {
         });
     }
 
-    /** Recherche réservée aux agents et à l'admin (tous les contrats). */
+    /**
+     * Recherche réservée aux agents et à l'admin (tous les contrats).
+     * <p>
+     * Droit requis : {@code CONTRACT_READ_ALL}.
+     *
+     * @param actor agent ou administrateur connecté
+     * @param criteria critères de recherche
+     * @return les contrats trouvés
+     */
     public List<Contract> search(SessionUser actor, ContractSearchRequest criteria) {
         Policy.require(actor, CONTRACT_READ_ALL);
         return tx.inTransaction(() -> contractDao.search(criteria));
@@ -211,7 +320,17 @@ public class ContractService {
      *   ACTIF / EXPIRE ─renouveler─▶ nouveau contrat EN_ATTENTE lié à l'ancien
      * ------------------------------------------------------------------ */
 
-    /** Active un contrat en attente ou suspendu, à condition que sa période ne soit pas terminée. */
+    /**
+     * Active un contrat en attente ou suspendu, à condition que sa période ne soit pas terminée.
+     * <p>
+     * Droit requis : {@code CONTRACT_WRITE}.
+     *
+     * @param actor agent connecté
+     * @param id    identifiant du contrat
+     * @return le contrat activé
+     * @throws ValidationException si le contrat n'est ni en attente ni suspendu, ou si sa période est terminée
+     * @throws NotFoundException si le contrat n'existe pas
+     */
     public Contract activate(SessionUser actor, Long id) {
         Policy.require(actor, CONTRACT_WRITE);
         return tx.inTransaction(() -> {
@@ -232,6 +351,16 @@ public class ContractService {
      * Résilie un contrat (définitif). La date doit être dans la période du contrat
      * (contrainte chk_contrat_date_resil) et le motif est obligatoire.
      * Les échéances non payées après la date de résiliation sont annulées.
+     * <p>
+     * Droit requis : {@code CONTRACT_WRITE}.
+     *
+     * @param actor agent connecté
+     * @param id     identifiant du contrat
+     * @param date   date de résiliation
+     * @param reason motif de résiliation
+     * @return le contrat résilié
+     * @throws ValidationException si le contrat est déjà résilié ou expiré, ou si la date est hors de sa période
+     * @throws NotFoundException si le contrat n'existe pas
      */
     public Contract terminate(SessionUser actor, Long id, LocalDate date, String reason) {
         Policy.require(actor, CONTRACT_WRITE);
@@ -256,6 +385,15 @@ public class ContractService {
      * Renouvelle un contrat actif ou expiré : nouveau contrat EN_ATTENTE pour la période suivante
      * (début = lendemain de la fin, durée 1 an), même client, type, prime et garanties encore proposées.
      * Un contrat ne se renouvelle qu'une fois. Les échéances du nouveau contrat sont créées.
+     * <p>
+     * Droit requis : {@code CONTRACT_WRITE}.
+     *
+     * @param actor agent connecté
+     * @param id    identifiant du contrat à renouveler
+     * @return le nouveau contrat (en attente)
+     * @throws ValidationException si le contrat n'est ni actif ni expiré, s'il a déjà été renouvelé, ou si son type
+     *         n'est plus proposé
+     * @throws NotFoundException si le contrat n'existe pas
      */
     public Contract renew(SessionUser actor, Long id) {
         Policy.require(actor, CONTRACT_WRITE);
@@ -300,6 +438,17 @@ public class ContractService {
         return tx.inTransaction(() -> contractDao.expireEndedBefore(LocalDate.now()));
     }
 
+    /**
+     * Suspend un contrat actif.
+     * <p>
+     * Droit requis : {@code CONTRACT_WRITE}.
+     *
+     * @param actor agent connecté
+     * @param id    identifiant du contrat
+     * @return le contrat suspendu
+     * @throws ValidationException si le contrat n'est pas actif
+     * @throws NotFoundException si le contrat n'existe pas
+     */
     public Contract suspend(SessionUser actor, Long id) {
         Policy.require(actor, CONTRACT_WRITE);
         return tx.inTransaction(() -> {

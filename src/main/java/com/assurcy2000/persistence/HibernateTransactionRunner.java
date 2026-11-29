@@ -7,12 +7,25 @@ import java.util.function.Supplier;
 
 /**
  * Implémentation Hibernate : ouvre une transaction sur la session du thread courant
- * (hibernate.current_session_context_class = thread). Les DAO récupèrent cette même
- * session via getCurrentSession(), donc tous partagent la transaction.
+ * ({@code hibernate.current_session_context_class = thread}). Les DAO récupèrent cette même
+ * session via {@code getCurrentSession()}, donc tous partagent la transaction.
+ * <p>
  * Au commit ou au rollback, Hibernate ferme la session automatiquement.
  */
 public class HibernateTransactionRunner implements TransactionRunner {
 
+    /**
+     * Exécute {@code work} dans une transaction : commit si tout se passe bien, rollback si une
+     * exception est levée.
+     * <p>
+     * Si une transaction est déjà ouverte (un service qui appelle un autre service), {@code work}
+     * s'exécute dedans, sans en ouvrir une nouvelle : le commit est fait par la transaction extérieure.
+     *
+     * @param work code à exécuter
+     * @param <R>  type du résultat
+     * @return le résultat de {@code work}
+     * @throws RuntimeException l'exception levée par {@code work}, après le rollback
+     */
     @Override
     public <R> R inTransaction(Supplier<R> work) {
         Session session = HibernateUtil.getSessionFactory().getCurrentSession();

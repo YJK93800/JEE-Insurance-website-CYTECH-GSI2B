@@ -20,25 +20,57 @@ import java.util.Map;
 
 import static com.assurcy2000.security.Permission.*;
 
+/**
+ * Comptes utilisateurs : consultation, profil (mot de passe et informations personnelles) et
+ * gestion par l'administrateur (activation, rôle, correction du nom).
+ * <p>
+ * Un compte qu'on n'a pas le droit de voir est « introuvable », pour ne pas révéler qu'il existe.
+ */
 public class UserService {
 
     private final UserDao userDao;
     private final RoleDao roleDao;
     private final TransactionRunner tx;
 
+    /**
+     * Crée le service avec ses DAO et des transactions Hibernate.
+     */
     public UserService() { this(new UserDao(), new RoleDao(), new HibernateTransactionRunner()); }
 
+    /**
+     * Constructeur avec dépendances injectées (utilisé par les tests).
+     *
+     * @param userDao DAO des utilisateurs
+     * @param roleDao DAO des rôles
+     * @param tx      exécute le code dans une transaction
+     */
     public UserService(UserDao userDao, RoleDao roleDao, TransactionRunner tx) {
         this.userDao = userDao;
         this.roleDao = roleDao;
         this.tx = tx;
     }
 
+    /**
+     * Tous les utilisateurs, pour la page d'administration.
+     * <p>
+     * Droit requis : {@code USER_MANAGE}.
+     *
+     * @param actor administrateur connecté
+     * @return tous les utilisateurs, triés par nom puis prénom
+     */
     public List<User> listAll(SessionUser actor) {
         Policy.require(actor, USER_MANAGE);
         return tx.inTransaction(userDao::findAll);
     }
 
+    /**
+     * Tous les clients (liste du formulaire de contrat).
+     * <p>
+     * Droit requis : {@code CLIENT_READ}.
+     *
+     * @param actor agent ou administrateur connecté
+     * @return les clients, triés par nom
+     */
     public List<User> listClients(SessionUser actor) {
         Policy.require(actor, CLIENT_READ);
         return tx.inTransaction(() -> userDao.findByRole(Role.CLIENT));
@@ -47,6 +79,11 @@ public class UserService {
     /**
      * Son propre compte : toujours. Admin : tout le monde. Agent : les clients seulement.
      * Sinon « introuvable », pour ne pas révéler qu'un id existe.
+     *
+     * @param actor utilisateur connecté
+     * @param id    identifiant de l'utilisateur
+     * @return l'utilisateur
+     * @throws NotFoundException si l'utilisateur n'existe pas ou si on n'a pas le droit de le voir
      */
     public User getById(SessionUser actor, Long id) {
         Policy.requireLoggedIn(actor);
@@ -59,7 +96,17 @@ public class UserService {
         });
     }
 
-    /** L'utilisateur connecté change son propre mot de passe (le nouveau est validé par la servlet). */
+    /**
+     * L'utilisateur connecté change son propre mot de passe (le nouveau est validé par la servlet).
+     *
+     * <p>
+     * Le nouveau mot de passe est haché hors transaction (calcul volontairement lent).
+     *
+     * @param actor utilisateur connecté
+     * @param oldPassword mot de passe actuel
+     * @param newPassword nouveau mot de passe
+     * @throws ValidationException si le mot de passe actuel est incorrect
+     */
     public void changePassword(SessionUser actor, String oldPassword, String newPassword) {
         Policy.requireLoggedIn(actor);
         String newHash = Passwords.hash(newPassword); // calcul lent : hors transaction
@@ -77,6 +124,11 @@ public class UserService {
      * L'utilisateur connecté modifie ses informations : email, date de naissance, téléphone, adresse.
      * Le format a déjà été vérifié et nettoyé par la servlet (classe Validation) ;
      * ici on ne vérifie que ce qui demande la base : l'email déjà utilisé par un autre compte.
+     *
+     * @param actor utilisateur connecté
+     * @param req   informations saisies, déjà vérifiées
+     * @return l'utilisateur modifié
+     * @throws ValidationException si l'email est déjà utilisé par un autre compte
      */
     public User updateInfos(SessionUser actor, UpdateProfileRequest req) {
         Policy.requireLoggedIn(actor);
@@ -101,6 +153,18 @@ public class UserService {
         }
     }
 
+    /**
+     * Active ou désactive un compte : un compte désactivé ne peut plus se connecter.
+     * <p>
+     * Droit requis : {@code USER_MANAGE}. On ne peut pas modifier son propre compte ici.
+     *
+     * @param actor administrateur connecté
+     * @param userId identifiant du compte
+     * @param active {@code true} pour activer, {@code false} pour désactiver
+     * @return l'utilisateur modifié
+     * @throws ValidationException si l'administrateur vise son propre compte
+     * @throws NotFoundException si l'utilisateur n'existe pas
+     */
     public User setActive(SessionUser actor, Long userId, boolean active) {
         Policy.require(actor, USER_MANAGE);
         forbidSelf(actor, userId);
@@ -111,6 +175,18 @@ public class UserService {
         });
     }
 
+    /**
+     * Change le rôle d'un utilisateur.
+     * <p>
+     * Droit requis : {@code USER_MANAGE}. On ne peut pas modifier son propre compte ici.
+     *
+     * @param actor administrateur connecté
+     * @param userId   identifiant du compte
+     * @param roleName nom du nouveau rôle
+     * @return l'utilisateur modifié
+     * @throws ValidationException si l'administrateur vise son propre compte ou si le rôle est inconnu
+     * @throws NotFoundException si l'utilisateur n'existe pas
+     */
     public User changeRole(SessionUser actor, Long userId, String roleName) {
         Policy.require(actor, USER_MANAGE);
         forbidSelf(actor, userId);
@@ -128,6 +204,15 @@ public class UserService {
      * Admin (USER_MANAGE) : tout le monde. Agent (CLIENT_UPDATE) : les clients seulement ; un autre agent
      * ou un admin donne « introuvable », comme getById. Client : interdit.
      * Les valeurs ont déjà été vérifiées et nettoyées par la servlet (classe Validation).
+     *
+     * @param actor agent ou administrateur connecté
+     * @param userId    identifiant de l'utilisateur à corriger
+     * @param firstName nouveau prénom
+     * @param lastName  nouveau nom
+     * @return l'utilisateur modifié
+     * @throws ForbiddenException si l'utilisateur connecté n'est ni agent ni administrateur
+     * @throws ValidationException s'il vise son propre compte
+     * @throws NotFoundException si l'utilisateur n'existe pas, ou si un agent vise un compte qui n'est pas un client
      */
     public User updateName(SessionUser actor, Long userId, String firstName, String lastName) {
         if (!Policy.can(actor, USER_MANAGE) && !Policy.can(actor, CLIENT_UPDATE)) {
@@ -144,10 +229,22 @@ public class UserService {
         });
     }
 
+    /**
+     * @param id identifiant de l'utilisateur
+     * @return l'utilisateur
+     * @throws NotFoundException s'il n'existe pas
+     */
     private User findOrThrow(Long id) {
         return userDao.findById(id).orElseThrow(() -> new NotFoundException("Utilisateur introuvable."));
     }
 
+    /**
+     * Refuse une action d'administration sur son propre compte.
+     *
+     * @param actor    utilisateur connecté
+     * @param targetId identifiant du compte visé
+     * @throws ValidationException si les deux sont le même compte
+     */
     private static void forbidSelf(SessionUser actor, Long targetId) {
         if (actor.id().equals(targetId)) {
             throw new ValidationException(Map.of("user", "Vous ne pouvez pas modifier votre propre compte ici."));

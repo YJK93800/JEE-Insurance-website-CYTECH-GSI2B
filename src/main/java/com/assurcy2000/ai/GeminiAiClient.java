@@ -43,7 +43,7 @@ public class GeminiAiClient implements AiClient, AutoCloseable {
 
     /** Modèle utilisé lorsqu'aucun modèle n'est configuré. */
     private static final String DEFAULT_MODEL = "gemini-3.1-flash-lite";
-    /** Durée max d'un appel à Gemini ; au-delà, la servlet renvoie une erreur propre. */
+    /** Durée max d'un appel à Gemini ; au-delà, la servlet renvoie une erreur. */
     private static final long TIMEOUT_SECONDS = 25;
 
     /** Client Gemini partagé par tous les appels ; créé au premier message (voir client()). */
@@ -66,29 +66,29 @@ public class GeminiAiClient implements AiClient, AutoCloseable {
     public String complete(String systemPrompt, List<Turn> history, String question) throws IOException {
         Client client = client();
         try {
-            CreateModelInteraction params = CreateModelInteraction.builder()
-                    .model(Model.of(AppConfig.geminiModel().orElse(DEFAULT_MODEL)))
-                    .systemInstruction(systemPrompt)
-                    .input(InteractionsInput.of(transcript(history, question)))
-                    .generationConfig(GenerationConfig.builder()
-                            .thinkingLevel(ThinkingLevel.of("low"))
+            CreateModelInteraction params = CreateModelInteraction.builder() // construit les paramètres de la requête
+                    .model(Model.of(AppConfig.geminiModel().orElse(DEFAULT_MODEL))) // Lit le modèle configuré ou par défault
+                    .systemInstruction(systemPrompt) // instructions qui cadrent le comportement de l'assistant (rôle, ton, contexte du client)
+                    .input(InteractionsInput.of(transcript(history, question))) // texte envoyé au modèle, transcript() assemble l'historique et nouvelle question en une seule chaîne
+                    .generationConfig(GenerationConfig.builder() // construit la config de génération
+                            .thinkingLevel(ThinkingLevel.of("low")) // niveau de réflexion à "low"
                             .build())
                     .build();
 
             // Appel exécuté dans un autre thread pour pouvoir l'interrompre après TIMEOUT_SECONDS.
-            Interaction interaction = CompletableFuture
-                    .supplyAsync(() -> {
+            Interaction interaction = CompletableFuture // contiendra la réponse de Gemini
+                    .supplyAsync(() -> { // lance l'appel dans un autre thread
                         try {
-                            return client.interactions.create(CreateInteractionRequestBody.of(params)).interaction().get();
+                            return client.interactions.create(CreateInteractionRequestBody.of(params)).interaction().get(); // envoie la requête à Gemini et récupère l'Interaction
                         } catch (Exception e) {
                             throw new CompletionException(e);
                         }
                     })
-                    .get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
-            String text = extractText(interaction);
+                    .get(TIMEOUT_SECONDS, TimeUnit.SECONDS); // attend la réponse selon le timeout max choisie, sinon TimeoutException
+            String text = extractText(interaction); // Récupère le texte de la réponse de Gemini
             if (text.isBlank()) {
                 throw new IOException("Réponse sans texte (steps="
-                        + interaction.steps().map(List::size).orElse(0) + ").");
+                        + interaction.steps().map(List::size).orElse(0) + ")."); // nombre d'étapes reçues (0 si aucune)
             }
             return text;
         } catch (TimeoutException e) {
@@ -110,14 +110,14 @@ public class GeminiAiClient implements AiClient, AutoCloseable {
      */
     private static String extractText(Interaction interaction) {
         StringBuilder sb = new StringBuilder();
-        for (var step : interaction.steps().orElse(List.of())) {
-            if (step instanceof ModelOutputStep out) {
-                for (var content : out.content().orElse(List.of())) {
-                    if (content instanceof TextContent text) sb.append(text.text().orElse(""));
+        for (var step : interaction.steps().orElse(List.of())) { // parcourt les étapes de la réponse (liste vide si aucune)
+            if (step instanceof ModelOutputStep out) { // garde seulement les étapes produites par le modèle
+                for (var content : out.content().orElse(List.of())) { // parcourt les contenus de l'étape (liste vide si aucun)
+                    if (content instanceof TextContent text) sb.append(text.text().orElse("")); // ajoute le contenu s'il s'agit de texte
                 }
             }
         }
-        return sb.length() > 0 ? sb.toString() : interaction.outputText().orElse("");
+        return sb.length() > 0 ? sb.toString() : interaction.outputText().orElse(""); // texte trouvé, sinon outputText, sinon chaîne vide
     }
 
     /**
@@ -134,15 +134,15 @@ public class GeminiAiClient implements AiClient, AutoCloseable {
      */
     private static String transcript(List<Turn> history, String question) {
         StringBuilder sb = new StringBuilder();
-        if (!history.isEmpty()) {
-            sb.append("Historique de la conversation (du plus ancien au plus récent) :\n");
-            for (Turn turn : history) {
-                sb.append("user".equals(turn.role()) ? "Client : " : "Assistant : ")
-                        .append(turn.content()).append('\n');
+        if (!history.isEmpty()) { // ajoute l'historique seulement s'il y a des messages précédents
+            sb.append("Historique de la conversation (du plus ancien au plus récent) :\n"); // en-tête de l'historique
+            for (Turn turn : history) { // parcourt chaque message précédent
+                sb.append("user".equals(turn.role()) ? "Client : " : "Assistant : ") // préfixe selon l'auteur du message
+                        .append(turn.content()).append('\n'); // ajoute le message puis un retour à la ligne
             }
-            sb.append('\n');
+            sb.append('\n'); // ligne vide pour séparer l'historique de la nouvelle question
         }
-        return sb.append("Nouvelle question du client : ").append(question).toString();
+        return sb.append("Nouvelle question du client : ").append(question).toString(); // ajoute la question et renvoie le texte complet
     }
 
     /**
