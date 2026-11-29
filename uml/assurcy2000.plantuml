@@ -1,0 +1,1403 @@
+@startuml
+
+!theme plain
+top to bottom direction
+skinparam linetype ortho
+
+class AdminTypesServlet {
+  + AdminTypesServlet(): 
+  - setActive(HttpServletRequest, HttpServletResponse, SessionUser): void
+  - save(HttpServletRequest, HttpServletResponse, SessionUser): void
+  # doPost(HttpServletRequest, HttpServletResponse): void
+  - show(HttpServletRequest, HttpServletResponse, SessionUser, Long): void
+  - delete(HttpServletRequest, HttpServletResponse, SessionUser): void
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+class AdminUserEditServlet {
+  + AdminUserEditServlet(): 
+  # doGet(HttpServletRequest, HttpServletResponse): void
+  # doPost(HttpServletRequest, HttpServletResponse): void
+}
+class AdminUsersServlet {
+  + AdminUsersServlet(): 
+  - showList(HttpServletRequest, HttpServletResponse, SessionUser): void
+  # doPost(HttpServletRequest, HttpServletResponse): void
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+class AgentClaimsServlet {
+  + AgentClaimsServlet(): 
+  - showDetail(HttpServletRequest, HttpServletResponse, SessionUser, Long): void
+  # doGet(HttpServletRequest, HttpServletResponse): void
+  - indemnify(HttpServletRequest, SessionUser, Long, Map<String, String>): String?
+  # doPost(HttpServletRequest, HttpServletResponse): void
+  - changeStatus(HttpServletRequest, SessionUser, Long, Map<String, String>): String?
+  - addComment(HttpServletRequest, SessionUser, Long, Map<String, String>): String?
+}
+class AgentClientsServlet {
+  + AgentClientsServlet(): 
+  # doPost(HttpServletRequest, HttpServletResponse): void
+  - showPage(HttpServletRequest, HttpServletResponse, SessionUser): void
+  - showWithErrors(HttpServletRequest, HttpServletResponse, SessionUser, Map<String, String>): void
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+class AgentContractsServlet {
+  + AgentContractsServlet(): 
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+class AgentGuaranteesServlet {
+  + AgentGuaranteesServlet(): 
+  # doPost(HttpServletRequest, HttpServletResponse): void
+  - show(HttpServletRequest, HttpServletResponse, SessionUser, Long): void
+  # doGet(HttpServletRequest, HttpServletResponse): void
+  - save(HttpServletRequest, HttpServletResponse, SessionUser): void
+  - delete(HttpServletRequest, HttpServletResponse, SessionUser): void
+}
+class AgentPaymentsServlet {
+  + AgentPaymentsServlet(): 
+  - show(HttpServletRequest, HttpServletResponse, SessionUser): void
+  # doPost(HttpServletRequest, HttpServletResponse): void
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+interface AiClient << interface >> {
+  + complete(String, List<Turn>, String): String
+}
+class AiMessage {
+  # AiMessage(): 
+  + AiMessage(User, MessageRole, String): 
+  - role: MessageRole
+  - id: Long
+  - content: String
+  - sentAt: LocalDateTime
+  - client: User
+   content: String
+   client: User
+   id: Long
+   sentAt: LocalDateTime
+   role: MessageRole
+}
+class AiMessageDao {
+  + AiMessageDao(): 
+  + findRecentByClient(Long, int): List<AiMessage>
+}
+class AppConfig {
+  - AppConfig(): 
+  - load(): Properties
+  - optional(String, String): Optional<String>
+  + dbPassword(): String
+  + dbUrl(): String
+  + dbUser(): String
+  - required(String, String): String
+  + geminiApiKey(): Optional<String>
+  + uploadsDir(): Path
+  + geminiModel(): Optional<String>
+}
+class AssistantService {
+  + AssistantService(AiClient): 
+  + AssistantService(ContractDao, ClaimDao, PaymentDao, UserDao, AiMessageDao, AiClient, TransactionRunner): 
+  - referentAgent(List<Contract>): Map<String, String>
+  - appendPayment(StringBuilder, Payment): void
+  - money(BigDecimal): String
+  - buildContext(Long): String
+  - nz(String): String
+  + overview(SessionUser): Overview
+  - systemPrompt(SessionUser, String): String
+  - oneLine(String, int): String
+  + ask(SessionUser, String): String
+}
+class AssistantServlet {
+  + AssistantServlet(): 
+  # doPost(HttpServletRequest, HttpServletResponse): void
+  - tooFast(HttpServletRequest): boolean
+  - isMessageRoute(HttpServletRequest): boolean
+  - json(HttpServletResponse, int, String, String): void
+  + destroy(): void
+  - readMessage(HttpServletRequest): String?
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+class AttachmentStorage {
+  + AttachmentStorage(Path): 
+  + AttachmentStorage(): 
+  + store(Long, Kind, UploadedFile): String
+  + detect(UploadedFile): Optional<Kind>
+  + resolve(String): Path
+  + deleteQuietly(String): void
+}
+class AuthException {
+  + AuthException(String): 
+}
+class AuthFilter {
+  + AuthFilter(): 
+  + doFilter(ServletRequest, ServletResponse, FilterChain): void
+  - isPublic(String): boolean
+}
+class AuthService {
+  + AuthService(UserDao, RoleDao, TransactionRunner): 
+  + AuthService(): 
+  + register(RegisterRequest): User
+  + login(String, String): User
+}
+class BaseDao<T, ID> {
+  # BaseDao(Class<T>): 
+  # countByEnum(Class<E>, String): Map<E, Long>
+  + findAll(): List<T>
+  # session(): Session
+  + delete(T): void
+  + update(T): T
+  + getReference(ID): T
+  + save(T): T
+  # query(Function<Session, R>): R
+  + findById(ID): Optional<T>
+}
+class BaseServlet {
+  + BaseServlet(): 
+  # redirect(HttpServletRequest, HttpServletResponse, String): void
+  # service(HttpServletRequest, HttpServletResponse): void
+  # idParam(HttpServletRequest, String): Long
+  # sendAttachment(HttpServletResponse, ClaimAttachment, Path): void
+  # rejectForm(HttpServletRequest, HttpServletResponse, Map<String, String>): void
+  # render(HttpServletRequest, HttpServletResponse, String): void
+  # user(HttpServletRequest): SessionUser
+  # optionalIdParam(HttpServletRequest, String): Long
+}
+entity ChatLine << record >> {
+  + ChatLine(boolean, String, LocalDateTime): 
+  + fromClient(): boolean
+  + content(): String
+  + sentAt(): LocalDateTime
+}
+class Claim {
+  + Claim(String, LocalDate, String, ClaimType, BigDecimal, Contract): 
+  # Claim(): 
+  - number: String
+  - contract: Contract
+  - id: Long
+  - claimDate: LocalDate
+  - status: ClaimStatus
+  - estimatedAmount: BigDecimal
+  - description: String
+  - declaredAt: LocalDateTime
+  - updatedAt: LocalDateTime
+  - indemnificationDate: LocalDate
+  - type: ClaimType
+  - agent: User
+  - indemnifiedAmount: BigDecimal
+  + toString(): String
+   description: String
+   indemnificationDate: LocalDate
+   id: Long
+   indemnifiedAmount: BigDecimal
+   type: ClaimType
+   claimDate: LocalDate
+   agent: User
+   updatedAt: LocalDateTime
+   declaredAt: LocalDateTime
+   number: String
+   estimatedAmount: BigDecimal
+   status: ClaimStatus
+   contract: Contract
+}
+class ClaimAttachment {
+  # ClaimAttachment(): 
+  + ClaimAttachment(String, String, String, Long, Claim): 
+  - claim: Claim
+  - fileName: String
+  - path: String
+  - sizeBytes: Long
+  - id: Long
+  - mimeType: String
+  - addedAt: LocalDateTime
+   mimeType: String
+   claim: Claim
+   id: Long
+   sizeBytes: Long
+   fileName: String
+   addedAt: LocalDateTime
+   path: String
+}
+class ClaimAttachmentDao {
+  + ClaimAttachmentDao(): 
+  + findByClaim(Long): List<ClaimAttachment>
+  + countByClaim(Long): long
+}
+class ClaimComment {
+  + ClaimComment(String, Claim, User): 
+  # ClaimComment(): 
+  - createdAt: LocalDateTime
+  - author: User
+  - claim: Claim
+  - id: Long
+  - content: String
+   content: String
+   createdAt: LocalDateTime
+   claim: Claim
+   id: Long
+   author: User
+}
+class ClaimCommentDao {
+  + ClaimCommentDao(): 
+  + findByClaim(Long): List<ClaimComment>
+}
+class ClaimDao {
+  + ClaimDao(): 
+  + findById(Long): Optional<Claim>
+  + findMaxNumberWithPrefix(String): Optional<String>
+  + findByClient(Long): List<Claim>
+  + countByStatus(): Map<ClaimStatus, Long>
+  + countByClient(Long): long
+  + findAll(): List<Claim>
+}
+class ClaimHistory {
+  + ClaimHistory(Claim, ClaimStatus, ClaimStatus, User): 
+  # ClaimHistory(): 
+  - changedAt: LocalDateTime
+  - claim: Claim
+  - oldStatus: ClaimStatus
+  - changedBy: User
+  - id: Long
+  - newStatus: ClaimStatus
+   claim: Claim
+   newStatus: ClaimStatus
+   changedBy: User
+   id: Long
+   changedAt: LocalDateTime
+   oldStatus: ClaimStatus
+}
+class ClaimHistoryDao {
+  + ClaimHistoryDao(): 
+  + findByClaim(Long): List<ClaimHistory>
+}
+entity ClaimSearchResult << record >> {
+  + ClaimSearchResult(List<Claim>, ClaimStatus, int, Map<ClaimStatus, Long>): 
+  + claims(): List<Claim>
+  + status(): ClaimStatus
+  + countByStatus(): Map<ClaimStatus, Long>
+  + total(): int
+}
+class ClaimService {
+  + ClaimService(ClaimDao, ClaimHistoryDao, ClaimCommentDao, ClaimAttachmentDao, ContractDao, UserDao, AttachmentStorage, TransactionRunner): 
+  + ClaimService(): 
+  + addComment(SessionUser, Long, String): ClaimComment
+  + declare(SessionUser, DeclareClaimRequest): Claim
+  + get(SessionUser, Long): Claim
+  - contains(String, String): boolean
+  + history(SessionUser, Long): List<ClaimHistory>
+  - doDeclare(SessionUser, DeclareClaimRequest, List<UploadedFile>, List<String>): Claim
+  + indemnify(SessionUser, Long, BigDecimal): Claim
+  - matchesKeyword(Claim, String): boolean
+  - saveAttachments(Claim, List<UploadedFile>, List<Kind>, List<String>): List<ClaimAttachment>
+  + comments(SessionUser, Long): List<ClaimComment>
+  + changeStatus(SessionUser, Long, ClaimStatus): Claim
+  + listFor(SessionUser): List<Claim>
+  + declare(SessionUser, DeclareClaimRequest, List<UploadedFile>): Claim
+  - record(Claim, ClaimStatus, ClaimStatus, SessionUser): void
+  - nextNumber(): String
+  + attachments(SessionUser, Long): List<ClaimAttachment>
+  + attachment(SessionUser, Long): ClaimAttachment
+  + fileOf(ClaimAttachment): Path
+  + search(SessionUser, String, ClaimStatus): ClaimSearchResult
+  + addAttachments(SessionUser, Long, List<UploadedFile>): List<ClaimAttachment>
+}
+enum ClaimStatus << enumeration >> {
+  - ClaimStatus(String): 
+  - label: String
+  + valueOf(String): ClaimStatus
+  + values(): ClaimStatus[]
+  + canMoveTo(ClaimStatus): boolean
+   underReview: boolean
+   open: boolean
+   label: String
+}
+enum ClaimType << enumeration >> {
+  - ClaimType(String): 
+  - label: String
+  + values(): ClaimType[]
+  + valueOf(String): ClaimType
+   label: String
+}
+class ClientClaimsServlet {
+  + ClientClaimsServlet(): 
+  # doPost(HttpServletRequest, HttpServletResponse): void
+  - addAttachments(HttpServletRequest, HttpServletResponse, SessionUser): void
+  # doGet(HttpServletRequest, HttpServletResponse): void
+  - showDetail(HttpServletRequest, HttpServletResponse, SessionUser, Long): void
+  - showForm(HttpServletRequest, HttpServletResponse, SessionUser): void
+  - files(HttpServletRequest): List<UploadedFile>
+}
+class ClientContractsServlet {
+  + ClientContractsServlet(): 
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+entity ClientDashboard << record >> {
+  + ClientDashboard(List<Contract>, int, int, int, BigDecimal, int, Claim, Payment, List<Payment>): 
+  + pendingContractCount(): int
+  + recentContracts(): List<Contract>
+  + openClaimCount(): int
+  + totalPremiums(): BigDecimal
+  + activeContractCount(): int
+  + nextPayment(): Payment
+  + lastClaim(): Claim
+  + contractCount(): int
+  + recentPayments(): List<Payment>
+}
+class ClientDashboardService {
+  + ClientDashboardService(): 
+  + ClientDashboardService(ContractDao, ClaimDao, PaymentDao, TransactionRunner, Clock): 
+  + forClient(SessionUser): ClientDashboard
+  - count(List<Contract>, ContractStatus): int
+}
+class ClientDashboardServlet {
+  + ClientDashboardServlet(): 
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+class ClientDetail {
+  + ClientDetail(User, List<Contract>, List<Claim>): 
+  - contracts: List<Contract>
+  - claims: List<Claim>
+   lastName: String
+   id: Long
+   contracts: List<Contract>
+   email: String
+   phone: String
+   claims: List<Claim>
+   firstName: String
+   address: String
+}
+class ClientGuaranteesServlet {
+  + ClientGuaranteesServlet(): 
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+class ClientHistoryServlet {
+  + ClientHistoryServlet(): 
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+class ClientPaymentsServlet {
+  + ClientPaymentsServlet(): 
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+class ClientService {
+  + ClientService(): 
+  + ClientService(UserDao, ContractDao, ClaimDao, TransactionRunner): 
+  + search(SessionUser, String): List<ClientSummary>
+  + getDetail(SessionUser, Long): ClientDetail
+}
+class ClientSummary {
+  + ClientSummary(User, long): 
+  - contractCount: long
+   lastName: String
+   createdAt: LocalDateTime
+   contractCount: long
+   id: Long
+   email: String
+   phone: String
+   firstName: String
+}
+class Contract {
+  + Contract(String, LocalDate, LocalDate, BigDecimal, User, InsuranceType): 
+  # Contract(): 
+  - guarantees: Set<Guarantee>
+  - previousContract: Contract
+  - id: Long
+  - updatedAt: LocalDateTime
+  - terminationReason: String
+  - insuranceType: InsuranceType
+  - createdAt: LocalDateTime
+  - endDate: LocalDate
+  - terminationDate: LocalDate
+  - premium: BigDecimal
+  - client: User
+  - agent: User
+  - startDate: LocalDate
+  - number: String
+  - status: ContractStatus
+  + toString(): String
+   previousContract: Contract
+   createdAt: LocalDateTime
+   startDate: LocalDate
+   id: Long
+   terminationReason: String
+   status: ContractStatus
+   premium: BigDecimal
+   agent: User
+   updatedAt: LocalDateTime
+   client: User
+   insuranceType: InsuranceType
+   terminationDate: LocalDate
+   number: String
+   endDate: LocalDate
+   guarantees: Set<Guarantee>
+}
+class ContractActionServlet {
+  + ContractActionServlet(): 
+  - terminate(HttpServletRequest, HttpServletResponse): void
+  - showTerminateForm(HttpServletRequest, HttpServletResponse, Contract): void
+  # doGet(HttpServletRequest, HttpServletResponse): void
+  # doPost(HttpServletRequest, HttpServletResponse): void
+  - isTerminatePage(HttpServletRequest): boolean
+}
+class ContractDao {
+  + ContractDao(): 
+  + findRenewalOf(Long): Optional<Contract>
+  + countByClient(): Map<Long, Long>
+  + findMaxNumberWithPrefix(String): Optional<String>
+  + findByClientWithGuarantees(Long, Collection<ContractStatus>): List<Contract>
+  + findByClient(Long): List<Contract>
+  + search(ContractSearchRequest): List<Contract>
+  + countDistinctGuaranteesOfClient(Long, Collection<ContractStatus>): long
+  + expireEndedBefore(LocalDate): int
+  + findById(Long): Optional<Contract>
+  + findAll(): List<Contract>
+  + countByStatus(): Map<ContractStatus, Long>
+}
+class ContractExpirationListener {
+  + ContractExpirationListener(): 
+  + contextInitialized(ServletContextEvent): void
+  + contextDestroyed(ServletContextEvent): void
+}
+class ContractFormServlet {
+  + ContractFormServlet(): 
+  # doPost(HttpServletRequest, HttpServletResponse): void
+  - showForm(HttpServletRequest, HttpServletResponse, Contract): void
+  - readForm(HttpServletRequest, Map<String, String>): CreateContractRequest
+  # doGet(HttpServletRequest, HttpServletResponse): void
+  - contractId(HttpServletRequest): Long
+}
+entity ContractSearchRequest << record >> {
+  + ContractSearchRequest(String, ContractStatus, Long): 
+  + insuranceTypeId(): Long
+  + keyword(): String
+  + status(): ContractStatus
+}
+class ContractService {
+  + ContractService(ContractDao, UserDao, InsuranceTypeDao, GuaranteeDao, PaymentSchedule, TransactionRunner): 
+  + ContractService(): 
+  - findClient(Long): User
+  + expireEndedContracts(): int
+  - offeredBy(InsuranceType, Set<Long>): Set<Guarantee>
+  - nextNumber(): String
+  + get(SessionUser, Long): Contract
+  + listOwnWithGuarantees(SessionUser): List<Contract>
+  + update(SessionUser, Long, CreateContractRequest): Contract
+  + renew(SessionUser, Long): Contract
+  + create(SessionUser, CreateContractRequest): Contract
+  + terminate(SessionUser, Long, LocalDate, String): Contract
+  - findActiveType(Long): InsuranceType
+  + listFor(SessionUser): List<Contract>
+  + listOwnActive(SessionUser): List<Contract>
+  + search(SessionUser, ContractSearchRequest): List<Contract>
+  + findRenewal(SessionUser, Long): Optional<Contract>
+  + suspend(SessionUser, Long): Contract
+  + activate(SessionUser, Long): Contract
+  - guaranteesOfType(InsuranceType, Set<Long>): Set<Guarantee>
+}
+enum ContractStatus << enumeration >> {
+  - ContractStatus(String): 
+  - label: String
+  + IN_FORCE: List<ContractStatus>
+  + values(): ContractStatus[]
+  + valueOf(String): ContractStatus
+   renewable: boolean
+   activatable: boolean
+   suspendable: boolean
+   IN_FORCE: boolean
+   label: String
+}
+entity CreateContractRequest << record >> {
+  + CreateContractRequest(Long, Long, LocalDate, LocalDate, BigDecimal, Set<Long>): 
+  + clientId(): Long
+  + guaranteeIds(): Set<Long>
+  + insuranceTypeId(): Long
+  + startDate(): LocalDate
+  + endDate(): LocalDate
+  + premium(): BigDecimal
+}
+class CsrfFilter {
+  + CsrfFilter(): 
+  + doFilter(ServletRequest, ServletResponse, FilterChain): void
+}
+class DatabaseInitListener {
+  + DatabaseInitListener(): 
+  + contextInitialized(ServletContextEvent): void
+  + contextDestroyed(ServletContextEvent): void
+}
+entity DeclareClaimRequest << record >> {
+  + DeclareClaimRequest(Long, LocalDate, ClaimType, String, BigDecimal): 
+  + claimDate(): LocalDate
+  + description(): String
+  + contractId(): Long
+  + type(): ClaimType
+  + estimatedAmount(): BigDecimal
+}
+class ForbiddenException {
+  + ForbiddenException(String): 
+  + ForbiddenException(): 
+}
+class FormView {
+  - FormView(): 
+}
+class Formats {
+  - Formats(): 
+  + date(LocalDate): String
+}
+class GeminiAiClient {
+  + GeminiAiClient(): 
+  + complete(String, List<Turn>, String): String
+  - client(): Client
+  - transcript(List<Turn>, String): String
+  - extractText(Interaction): String
+  + close(): void
+}
+class Guarantee {
+  + Guarantee(String, String, BigDecimal, BigDecimal): 
+  + Guarantee(String, String): 
+  # Guarantee(): 
+  - description: String
+  - id: Long
+  - deductible: BigDecimal
+  - name: String
+  - coverageLimit: BigDecimal
+  - active: boolean
+  + equals(Object): boolean
+  + hashCode(): int
+  + toString(): String
+   deductible: BigDecimal
+   name: String
+   description: String
+   coverageLimit: BigDecimal
+   id: Long
+   active: boolean
+}
+class GuaranteeDao {
+  + GuaranteeDao(): 
+  + countContractsByGuarantee(): Map<Long, Long>
+  + isUsedInContract(Long): boolean
+  + findAllOrderByName(): List<Guarantee>
+  + findByInsuranceType(Long): List<Guarantee>
+  + findAllActive(): List<Guarantee>
+  + findByName(String): Optional<Guarantee>
+}
+entity GuaranteeRequest << record >> {
+  + GuaranteeRequest(String, String, BigDecimal, BigDecimal): 
+  + description(): String
+  + coverageLimit(): BigDecimal
+  + deductible(): BigDecimal
+  + name(): String
+}
+class GuaranteeRow {
+  + GuaranteeRow(Guarantee, long): 
+  - contractCount: long
+   name: String
+   description: String
+   deletable: boolean
+   coverageLimit: BigDecimal
+   contractCount: long
+   id: Long
+   active: boolean
+   deductible: BigDecimal
+}
+class GuaranteeService {
+  + GuaranteeService(): 
+  + GuaranteeService(GuaranteeDao, TransactionRunner): 
+  + listActive(SessionUser): List<Guarantee>
+  + get(SessionUser, Long): Guarantee
+  - checkNameFree(String, Long): void
+  + delete(SessionUser, Long): String
+  - checkFields(GuaranteeRequest): String
+  + listForAgent(SessionUser): List<GuaranteeRow>
+  - find(Long): Guarantee
+  + create(SessionUser, GuaranteeRequest): Guarantee
+  + update(SessionUser, Long, GuaranteeRequest): Guarantee
+}
+class HibernateTransactionRunner {
+  + HibernateTransactionRunner(): 
+  + inTransaction(Supplier<R>): R
+}
+class HibernateUtil {
+  - HibernateUtil(): 
+  - sessionFactory: SessionFactory
+  + shutdown(): void
+  - build(): SessionFactory
+   sessionFactory: SessionFactory
+}
+entity HistoryEntry << record >> {
+  + HistoryEntry(LocalDate, String, String, String, String, String): 
+  + link(): String
+  + date(): LocalDate
+  + statusLabel(): String
+  + reference(): String
+  + type(): String
+  + status(): String
+}
+class HistoryService {
+  + HistoryService(ContractDao, ClaimDao, AiMessageDao, TransactionRunner): 
+  + HistoryService(): 
+  + conversation(SessionUser): List<ChatLine>
+  + requests(SessionUser): List<HistoryEntry>
+  - day(LocalDateTime, LocalDate): LocalDate
+}
+class HomeServlet {
+  + HomeServlet(): 
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+class InsuranceType {
+  + InsuranceType(String, String, BigDecimal): 
+  # InsuranceType(): 
+  - basePrice: BigDecimal
+  - active: boolean
+  - description: String
+  - guarantees: Set<Guarantee>
+  - id: Long
+  - name: String
+  + toString(): String
+   name: String
+   description: String
+   guarantees: Set<Guarantee>
+   basePrice: BigDecimal
+   id: Long
+   active: boolean
+}
+class InsuranceTypeDao {
+  + InsuranceTypeDao(): 
+  + findByName(String): Optional<InsuranceType>
+  + findAllActive(): List<InsuranceType>
+  + findAll(): List<InsuranceType>
+  + countContractsByType(): Map<Long, Long>
+  + findById(Long): Optional<InsuranceType>
+  + isUsedByContract(Long): boolean
+}
+entity InsuranceTypeRequest << record >> {
+  + InsuranceTypeRequest(String, String, BigDecimal, Set<Long>): 
+  + description(): String
+  + basePrice(): BigDecimal
+  + name(): String
+  + guaranteeIds(): Set<Long>
+}
+class InsuranceTypeRow {
+  + InsuranceTypeRow(InsuranceType, long): 
+  - contractCount: long
+   name: String
+   description: String
+   deletable: boolean
+   contractCount: long
+   id: Long
+   active: boolean
+   guarantees: Set<Guarantee>
+   basePrice: BigDecimal
+}
+class InsuranceTypeService {
+  + InsuranceTypeService(): 
+  + InsuranceTypeService(InsuranceTypeDao, GuaranteeDao, TransactionRunner): 
+  - checkFields(InsuranceTypeRequest): String
+  + listAll(SessionUser): List<InsuranceType>
+  - findGuarantees(Set<Long>): Set<Guarantee>
+  + listActive(SessionUser): List<InsuranceType>
+  + listForAdmin(SessionUser): List<InsuranceTypeRow>
+  - find(Long): InsuranceType
+  + update(SessionUser, Long, InsuranceTypeRequest): InsuranceType
+  + setActive(SessionUser, Long, boolean): InsuranceType
+  + create(SessionUser, InsuranceTypeRequest): InsuranceType
+  + guaranteeChoices(SessionUser): List<Guarantee>
+  + delete(SessionUser, Long): String
+  - checkNameFree(String, Long): void
+  + get(SessionUser, Long): InsuranceType
+}
+enum Kind << enumeration >> {
+  - Kind(String, String, byte[]): 
+  + mimeType(): String
+  + extension(): String
+  + values(): Kind[]
+  + valueOf(String): Kind
+}
+class LoginServlet {
+  + LoginServlet(): 
+  # doPost(HttpServletRequest, HttpServletResponse): void
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+class LogoutServlet {
+  + LogoutServlet(): 
+  # doPost(HttpServletRequest, HttpServletResponse): void
+}
+enum MessageRole << enumeration >> {
+  + MessageRole(): 
+  + values(): MessageRole[]
+  + valueOf(String): MessageRole
+}
+class NotConfiguredException {
+  + NotConfiguredException(String): 
+}
+class NotFoundException {
+  + NotFoundException(String): 
+}
+interface Opener << interface >> {
+  + open(): InputStream
+}
+entity Overview << record >> {
+  + Overview(int, int, int, int, Map<String, String>): 
+  + paymentCount(): int
+  + contractCount(): int
+  + guaranteeCount(): int
+  + claimCount(): int
+  + referentAgent(): Map<String, String>
+}
+class Passwords {
+  - Passwords(): 
+  + matches(String, String): boolean
+  + hash(String): String
+}
+class Payment {
+  # Payment(): 
+  + Payment(BigDecimal, LocalDate, Contract): 
+  - amount: BigDecimal
+  - recordedBy: User
+  - id: Long
+  - paymentDate: LocalDate
+  - dueDate: LocalDate
+  - method: PaymentMethod
+  - status: PaymentStatus
+  - contract: Contract
+  + toString(): String
+   method: PaymentMethod
+   id: Long
+   status: PaymentStatus
+   paymentDate: LocalDate
+   amount: BigDecimal
+   contract: Contract
+   recordedBy: User
+   dueDate: LocalDate
+}
+class PaymentDao {
+  + PaymentDao(): 
+  + findByContract(Long): List<Payment>
+  + findById(Long): Optional<Payment>
+  + findAll(): List<Payment>
+  + findUnpaidDueUntil(LocalDate): List<Payment>
+  + countByClient(Long): long
+  + findByClient(Long): List<Payment>
+  + markOverdue(LocalDate): int
+}
+enum PaymentFilter << enumeration >> {
+  - PaymentFilter(String, String): 
+  - label: String
+  - param: String
+  + valueOf(String): PaymentFilter
+  + order(): Comparator<Payment>
+  + fromParam(String): PaymentFilter
+  + accepts(Payment, LocalDate): boolean
+  + values(): PaymentFilter[]
+   param: String
+   label: String
+}
+enum PaymentMethod << enumeration >> {
+  - PaymentMethod(String): 
+  - label: String
+  + values(): PaymentMethod[]
+  + valueOf(String): PaymentMethod
+   label: String
+}
+class PaymentSchedule {
+  + PaymentSchedule(PaymentDao): 
+  + dueDates(LocalDate, LocalDate): List<LocalDate>
+  + generate(Contract): void
+  + cancelAfter(Contract, LocalDate): int
+  + resync(Contract): void
+  - hasPremium(Contract): boolean
+}
+class PaymentService {
+  + PaymentService(PaymentDao, ContractService, UserDao, TransactionRunner, Clock): 
+  + PaymentService(): 
+  - contains(String, String): boolean
+  - matches(Payment, String): boolean
+  + filter(List<Payment>, PaymentFilter, String): List<Payment>
+  + visible(SessionUser, Long): List<Payment>
+  + payable(SessionUser): List<Payment>
+  + summary(List<Payment>): PaymentSummary
+  + markPaid(SessionUser, Long, PaymentMethod, LocalDate): Payment
+  + get(SessionUser, Long): Payment
+  + today(): LocalDate
+  + markOverdue(): int
+}
+enum PaymentStatus << enumeration >> {
+  - PaymentStatus(String): 
+  - label: String
+  + UNPAID: List<PaymentStatus>
+  + values(): PaymentStatus[]
+  + valueOf(String): PaymentStatus
+   label: String
+   UNPAID: boolean
+}
+entity PaymentSummary << record >> {
+  + PaymentSummary(BigDecimal, BigDecimal, long, Payment): 
+  + totalPaid(): BigDecimal
+  + nextDue(): Payment
+  + of(Collection<Payment>, LocalDate): PaymentSummary
+  + totalDue(): BigDecimal
+  + lateCount(): long
+}
+enum Permission << enumeration >> {
+  + Permission(): 
+  + values(): Permission[]
+  + valueOf(String): Permission
+}
+class Policy {
+  - Policy(): 
+  + requireLoggedIn(SessionUser): SessionUser
+  + can(SessionUser, Permission): boolean
+  + require(SessionUser, Permission): void
+  + readsAll(SessionUser, Permission, Permission): boolean
+  + canRead(SessionUser, Permission, Permission, Long): boolean
+}
+entity Prepared << record >> {
+  - Prepared(String, List<Turn>): 
+  + history(): List<Turn>
+  + systemPrompt(): String
+}
+class ProfileServlet {
+  + ProfileServlet(): 
+  # doGet(HttpServletRequest, HttpServletResponse): void
+  - showForm(HttpServletRequest, HttpServletResponse, Map<String, String>): void
+  # doPost(HttpServletRequest, HttpServletResponse): void
+  - loadUser(HttpServletRequest): void
+  - changePassword(HttpServletRequest, HttpServletResponse): void
+  - updateDetails(HttpServletRequest, HttpServletResponse): void
+}
+class ReferenceNumbers {
+  - ReferenceNumbers(): 
+  ~ next(String, int, Function<String, Optional<String>>): String
+}
+entity RegisterRequest << record >> {
+  + RegisterRequest(String, String, String, String, String, String, String, String): 
+  + address(): String
+  + password(): String
+  + firstName(): String
+  + passwordConfirm(): String
+  + email(): String
+  + phone(): String
+  + lastName(): String
+  + birthDate(): String
+}
+class RegisterServlet {
+  + RegisterServlet(): 
+  # doPost(HttpServletRequest, HttpServletResponse): void
+  - validate(RegisterRequest): Map<String, String>
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+class RequestParams {
+  - RequestParams(): 
+  + optionalEnum(HttpServletRequest, String, Class<E>): E?
+  + get(HttpServletRequest, String): String
+  + optionalLong(HttpServletRequest, String): Long?
+  + raw(HttpServletRequest, String): String
+}
+class Role {
+  + Role(String): 
+  # Role(): 
+  - name: String
+  - id: Long
+  + toString(): String
+   name: String
+   id: Long
+}
+class RoleDao {
+  + RoleDao(): 
+  + findByName(String): Optional<Role>
+}
+class RoleFilter {
+  + RoleFilter(): 
+  + isAllowed(String, SessionUser): boolean
+  + doFilter(ServletRequest, ServletResponse, FilterChain): void
+}
+entity SessionUser << record >> {
+  + SessionUser(Long, String, String, String, String): 
+  + id(): Long
+  + from(User): SessionUser
+  + firstName(): String
+  + lastName(): String
+  + email(): String
+  + homePath(): String
+  + role(): String
+   admin: boolean
+   agent: boolean
+   client: boolean
+}
+class StatsJdbcDao {
+  + StatsJdbcDao(): 
+  - scalar(String, Object[]): BigDecimal
+  + indemnitiesPaid(): BigDecimal
+  - placeholders(int): String
+  + averageProcessingDays(): BigDecimal
+  + revenueByMonth(): Map<String, BigDecimal>
+  + indemnitiesByMonth(): Map<String, BigDecimal>
+  - map(String, ValueReader<V>, Object[]): Map<String, V>
+  + paymentsReceived(): BigDecimal
+  - prepare(Connection, String, Object[]): PreparedStatement
+  - session(): Session
+  + newClients(): long
+  + activePremiums(): BigDecimal
+  + contractsByMonth(): Map<String, Long>
+  + clientsByType(): Map<String, Long>
+}
+class StatsService {
+  + StatsService(): 
+  + StatsService(ContractDao, ClaimDao, UserDao, StatsJdbcDao, TransactionRunner): 
+  + dashboard(SessionUser): StatsView
+  ~ mergeMonths(Map<String, ?>[]): List<String>
+}
+class StatsServlet {
+  + StatsServlet(): 
+  # doGet(HttpServletRequest, HttpServletResponse): void
+}
+entity StatsView << record >> {
+  + StatsView(long, long, Map<String, Long>, Map<ContractStatus, Long>, Map<ClaimStatus, Long>, BigDecimal, BigDecimal, BigDecimal, BigDecimal, List<String>, Map<String, BigDecimal>, Map<String, BigDecimal>, Map<String, Long>): 
+  + claimTotal(): long
+  + terminatedContracts(): long
+  + refusedClaims(): long
+  + contractTotal(): long
+  + lossRatio(): Double?
+  + indemnitiesByMonth(): Map<String, BigDecimal>
+  + maxClientsByType(): long
+  + indemnitiesPaid(): BigDecimal
+  + newClientCount(): long
+  + acceptanceRate(): Double?
+  - sum(Map<?, Long>): long
+  + clientsByType(): Map<String, Long>
+  + claimsByStatus(): Map<ClaimStatus, Long>
+  + paymentsReceived(): BigDecimal
+  + clientCount(): long
+  + maxClaimsByStatus(): long
+  + acceptedClaims(): long
+  + expiredContracts(): long
+  + averageProcessingDays(): BigDecimal
+  + months(): List<String>
+  - max(Map<?, Long>): long
+  + activePremiums(): BigDecimal
+  + activeContracts(): long
+  + contractsByMonth(): Map<String, Long>
+  + contractsByStatus(): Map<ContractStatus, Long>
+  + revenueByMonth(): Map<String, BigDecimal>
+}
+class Strings {
+  - Strings(): 
+  + blankToNull(String): String
+  + trimToEmpty(String): String
+}
+interface TransactionRunner << interface >> {
+  + run(Runnable): void
+  + inTransaction(Supplier<R>): R
+}
+entity Turn << record >> {
+  + Turn(String, String): 
+  + role(): String
+  + content(): String
+}
+entity UpdateProfileRequest << record >> {
+  + UpdateProfileRequest(String, LocalDate, String, String): 
+  + phone(): String
+  + birthDate(): LocalDate
+  + email(): String
+  + address(): String
+}
+entity UploadedFile << record >> {
+  + UploadedFile(String, long, Opener): 
+  + opener(): Opener
+  + open(): InputStream
+  + name(): String
+  + size(): long
+}
+class User {
+  # User(): 
+  + User(String, String, String, String, Role): 
+  - address: String
+  - id: Long
+  - firstName: String
+  - email: String
+  - phone: String
+  - active: boolean
+  - lastName: String
+  - createdAt: LocalDateTime
+  - role: Role
+  - password: String
+  - birthDate: LocalDate
+  + toString(): String
+  - normalize(): void
+   password: String
+   role: Role
+   lastName: String
+   createdAt: LocalDateTime
+   id: Long
+   email: String
+   phone: String
+   active: boolean
+   firstName: String
+   address: String
+   birthDate: LocalDate
+   client: boolean
+}
+class UserDao {
+  + UserDao(): 
+  + findById(Long): Optional<User>
+  + findAll(): List<User>
+  + findByEmail(String): Optional<User>
+  + searchClients(String): List<User>
+  + existsByEmail(String): boolean
+  + countByRole(String): long
+  + findByRole(String): List<User>
+}
+class UserService {
+  + UserService(): 
+  + UserService(UserDao, RoleDao, TransactionRunner): 
+  + getById(SessionUser, Long): User
+  + setActive(SessionUser, Long, boolean): User
+  - findOrThrow(Long): User
+  + listClients(SessionUser): List<User>
+  + changePassword(SessionUser, String, String): void
+  + updateName(SessionUser, Long, String, String): User
+  + listAll(SessionUser): List<User>
+  - forbidSelf(SessionUser, Long): void
+  + changeRole(SessionUser, Long, String): User
+  + updateInfos(SessionUser, UpdateProfileRequest): User
+}
+class UserSession {
+  - UserSession(): 
+  + currentUser(HttpServletRequest): SessionUser?
+  + success(HttpServletRequest, String): void
+  + currentPath(HttpServletRequest): String
+  + login(HttpServletRequest, SessionUser): String
+  + refresh(HttpServletRequest, SessionUser): void
+  + flash(HttpServletRequest, String, String): void
+  + error(HttpServletRequest, String): void
+  - newToken(): String
+  + logout(HttpServletRequest): void
+  + rememberRedirect(HttpServletRequest, String): void
+  + csrfToken(HttpServletRequest): String
+}
+class Validation {
+  - Validation(): 
+  + email(String, Map<String, String>): String
+  + firstName(String, Map<String, String>): String
+  + phone(String, Map<String, String>): String?
+  + comment(String, Map<String, String>): String
+  + description(String, Map<String, String>): String?
+  + requiredDate(String, String, String, Map<String, String>): LocalDate?
+  + claimDescription(String, Map<String, String>): String
+  - requiredText(String, String, String, int, Map<String, String>): String
+  + address(String, Map<String, String>): String?
+  + fileName(String): String
+  + ids(String[], String, String, Map<String, String>): Set<Long>
+  + guaranteeName(String, Map<String, String>): String
+  + amount(String, String, String, BigDecimal, boolean, Map<String, String>): BigDecimal?
+  + validatePassword(String, String, String, String, Map<String, String>): void
+  + lastName(String, Map<String, String>): String
+  + claimType(String, Map<String, String>): ClaimType?
+  + terminationReason(String, Map<String, String>): String
+  + insuranceTypeName(String, Map<String, String>): String
+  + claimDate(String, Map<String, String>): LocalDate
+  + attachments(List<UploadedFile>, long, Map<String, String>): List<Kind>
+  + birthDate(String, Map<String, String>): LocalDate?
+  + requiredId(String, String, String, Map<String, String>): Long?
+}
+class ValidationException {
+  + ValidationException(Map<String, String>): 
+  - errors: Map<String, String>
+  + firstMessage(): String
+   errors: Map<String, String>
+}
+interface ValueReader<V> << interface >> {
+  + read(ResultSet): V
+}
+class Views {
+  - Views(): 
+}
+
+AdminTypesServlet           -[#000082,plain]-^  BaseServlet                
+AdminTypesServlet           -[#595959,dashed]->  InsuranceTypeRequest       : "«create»"
+AdminTypesServlet           -[#595959,dashed]->  InsuranceTypeService       : "«create»"
+AdminTypesServlet          "1" *-[#595959,plain]-> "typeService\n1" InsuranceTypeService       
+AdminUserEditServlet        -[#000082,plain]-^  BaseServlet                
+AdminUserEditServlet        -[#595959,dashed]->  UserService                : "«create»"
+AdminUserEditServlet       "1" *-[#595959,plain]-> "userService\n1" UserService                
+AdminUsersServlet           -[#000082,plain]-^  BaseServlet                
+AdminUsersServlet           -[#595959,dashed]->  UserService                : "«create»"
+AdminUsersServlet          "1" *-[#595959,plain]-> "userService\n1" UserService                
+AdminUsersServlet           -[#595959,dashed]->  ValidationException        : "«create»"
+AgentClaimsServlet          -[#000082,plain]-^  BaseServlet                
+AgentClaimsServlet          -[#595959,dashed]->  ClaimService               : "«create»"
+AgentClaimsServlet         "1" *-[#595959,plain]-> "claimService\n1" ClaimService               
+AgentClientsServlet         -[#000082,plain]-^  BaseServlet                
+AgentClientsServlet        "1" *-[#595959,plain]-> "clientService\n1" ClientService              
+AgentClientsServlet         -[#595959,dashed]->  ClientService              : "«create»"
+AgentClientsServlet        "1" *-[#595959,plain]-> "userService\n1" UserService                
+AgentClientsServlet         -[#595959,dashed]->  UserService                : "«create»"
+AgentContractsServlet       -[#000082,plain]-^  BaseServlet                
+AgentContractsServlet       -[#595959,dashed]->  ContractSearchRequest      : "«create»"
+AgentContractsServlet      "1" *-[#595959,plain]-> "contractService\n1" ContractService            
+AgentContractsServlet       -[#595959,dashed]->  ContractService            : "«create»"
+AgentContractsServlet       -[#595959,dashed]->  InsuranceTypeService       : "«create»"
+AgentContractsServlet      "1" *-[#595959,plain]-> "insuranceTypeService\n1" InsuranceTypeService       
+AgentGuaranteesServlet      -[#000082,plain]-^  BaseServlet                
+AgentGuaranteesServlet      -[#595959,dashed]->  GuaranteeRequest           : "«create»"
+AgentGuaranteesServlet     "1" *-[#595959,plain]-> "guaranteeService\n1" GuaranteeService           
+AgentGuaranteesServlet      -[#595959,dashed]->  GuaranteeService           : "«create»"
+AgentPaymentsServlet        -[#000082,plain]-^  BaseServlet                
+AgentPaymentsServlet        -[#595959,dashed]->  PaymentService             : "«create»"
+AgentPaymentsServlet       "1" *-[#595959,plain]-> "paymentService\n1" PaymentService             
+AiMessage                  "1" *-[#595959,plain]-> "role\n1" MessageRole                
+AiMessage                  "1" *-[#595959,plain]-> "client\n1" User                       
+AiMessageDao                -[#000082,plain]-^  BaseDao                    
+AssistantService           "1" *-[#595959,plain]-> "ai\n1" AiClient                   
+AssistantService            -[#595959,dashed]->  AiMessage                  : "«create»"
+AssistantService            -[#595959,dashed]->  AiMessageDao               : "«create»"
+AssistantService           "1" *-[#595959,plain]-> "messageDao\n1" AiMessageDao               
+AssistantService            -[#595959,dashed]->  ClaimDao                   : "«create»"
+AssistantService           "1" *-[#595959,plain]-> "claimDao\n1" ClaimDao                   
+AssistantService           "1" *-[#595959,plain]-> "contractDao\n1" ContractDao                
+AssistantService            -[#595959,dashed]->  ContractDao                : "«create»"
+AssistantService            -[#595959,dashed]->  HibernateTransactionRunner : "«create»"
+AssistantService            -[#595959,dashed]->  Overview                   : "«create»"
+AssistantService           "1" *-[#595959,plain]-> "paymentDao\n1" PaymentDao                 
+AssistantService            -[#595959,dashed]->  PaymentDao                 : "«create»"
+AssistantService            -[#595959,dashed]->  Prepared                   : "«create»"
+AssistantService           "1" *-[#595959,plain]-> "tx\n1" TransactionRunner          
+AssistantService            -[#595959,dashed]->  Turn                       : "«create»"
+AssistantService           "1" *-[#595959,plain]-> "userDao\n1" UserDao                    
+AssistantService            -[#595959,dashed]->  UserDao                    : "«create»"
+AssistantService            -[#595959,dashed]->  ValidationException        : "«create»"
+AssistantServlet           "1" *-[#595959,plain]-> "assistant\n1" AssistantService           
+AssistantServlet            -[#595959,dashed]->  AssistantService           : "«create»"
+AssistantServlet            -[#000082,plain]-^  BaseServlet                
+AssistantServlet            -[#595959,dashed]->  GeminiAiClient             : "«create»"
+AssistantServlet           "1" *-[#595959,plain]-> "gemini\n1" GeminiAiClient             
+AuthService                 -[#595959,dashed]->  AuthException              : "«create»"
+AuthService                 -[#595959,dashed]->  HibernateTransactionRunner : "«create»"
+AuthService                 -[#595959,dashed]->  RoleDao                    : "«create»"
+AuthService                "1" *-[#595959,plain]-> "roleDao\n1" RoleDao                    
+AuthService                "1" *-[#595959,plain]-> "tx\n1" TransactionRunner          
+AuthService                 -[#595959,dashed]->  User                       : "«create»"
+AuthService                 -[#595959,dashed]->  UserDao                    : "«create»"
+AuthService                "1" *-[#595959,plain]-> "userDao\n1" UserDao                    
+AuthService                 -[#595959,dashed]->  ValidationException        : "«create»"
+BaseServlet                 -[#595959,dashed]->  NotFoundException          : "«create»"
+Claim                      "1" *-[#595959,plain]-> "status\n1" ClaimStatus                
+Claim                      "1" *-[#595959,plain]-> "type\n1" ClaimType                  
+Claim                      "1" *-[#595959,plain]-> "contract\n1" Contract                   
+Claim                      "1" *-[#595959,plain]-> "agent\n1" User                       
+ClaimAttachment            "1" *-[#595959,plain]-> "claim\n1" Claim                      
+ClaimAttachmentDao          -[#000082,plain]-^  BaseDao                    
+ClaimComment               "1" *-[#595959,plain]-> "claim\n1" Claim                      
+ClaimComment               "1" *-[#595959,plain]-> "author\n1" User                       
+ClaimCommentDao             -[#000082,plain]-^  BaseDao                    
+ClaimDao                    -[#000082,plain]-^  BaseDao                    
+ClaimHistory               "1" *-[#595959,plain]-> "claim\n1" Claim                      
+ClaimHistory               "1" *-[#595959,plain]-> "oldStatus\n1" ClaimStatus                
+ClaimHistory               "1" *-[#595959,plain]-> "changedBy\n1" User                       
+ClaimHistoryDao             -[#000082,plain]-^  BaseDao                    
+ClaimSearchResult          "1" *-[#595959,plain]-> "claims\n*" Claim                      
+ClaimService               "1" *-[#595959,plain]-> "storage\n1" AttachmentStorage          
+ClaimService                -[#595959,dashed]->  AttachmentStorage          : "«create»"
+ClaimService                -[#595959,dashed]->  Claim                      : "«create»"
+ClaimService                -[#595959,dashed]->  ClaimAttachment            : "«create»"
+ClaimService               "1" *-[#595959,plain]-> "attachmentDao\n1" ClaimAttachmentDao         
+ClaimService                -[#595959,dashed]->  ClaimAttachmentDao         : "«create»"
+ClaimService                -[#595959,dashed]->  ClaimComment               : "«create»"
+ClaimService                -[#595959,dashed]->  ClaimCommentDao            : "«create»"
+ClaimService               "1" *-[#595959,plain]-> "commentDao\n1" ClaimCommentDao            
+ClaimService               "1" *-[#595959,plain]-> "claimDao\n1" ClaimDao                   
+ClaimService                -[#595959,dashed]->  ClaimDao                   : "«create»"
+ClaimService                -[#595959,dashed]->  ClaimHistory               : "«create»"
+ClaimService                -[#595959,dashed]->  ClaimHistoryDao            : "«create»"
+ClaimService               "1" *-[#595959,plain]-> "historyDao\n1" ClaimHistoryDao            
+ClaimService                -[#595959,dashed]->  ClaimSearchResult          : "«create»"
+ClaimService               "1" *-[#595959,plain]-> "contractDao\n1" ContractDao                
+ClaimService                -[#595959,dashed]->  ContractDao                : "«create»"
+ClaimService                -[#595959,dashed]->  HibernateTransactionRunner : "«create»"
+ClaimService                -[#595959,dashed]->  NotFoundException          : "«create»"
+ClaimService               "1" *-[#595959,plain]-> "tx\n1" TransactionRunner          
+ClaimService                -[#595959,dashed]->  UserDao                    : "«create»"
+ClaimService               "1" *-[#595959,plain]-> "userDao\n1" UserDao                    
+ClaimService                -[#595959,dashed]->  ValidationException        : "«create»"
+ClientClaimsServlet         -[#000082,plain]-^  BaseServlet                
+ClientClaimsServlet        "1" *-[#595959,plain]-> "claimService\n1" ClaimService               
+ClientClaimsServlet         -[#595959,dashed]->  ClaimService               : "«create»"
+ClientClaimsServlet         -[#595959,dashed]->  ContractService            : "«create»"
+ClientClaimsServlet        "1" *-[#595959,plain]-> "contractService\n1" ContractService            
+ClientClaimsServlet         -[#595959,dashed]->  DeclareClaimRequest        : "«create»"
+ClientClaimsServlet         -[#595959,dashed]->  UploadedFile               : "«create»"
+ClientContractsServlet      -[#000082,plain]-^  BaseServlet                
+ClientContractsServlet     "1" *-[#595959,plain]-> "claimService\n1" ClaimService               
+ClientContractsServlet      -[#595959,dashed]->  ClaimService               : "«create»"
+ClientContractsServlet     "1" *-[#595959,plain]-> "contractService\n1" ContractService            
+ClientContractsServlet      -[#595959,dashed]->  ContractService            : "«create»"
+ClientContractsServlet     "1" *-[#595959,plain]-> "paymentService\n1" PaymentService             
+ClientContractsServlet      -[#595959,dashed]->  PaymentService             : "«create»"
+ClientDashboard            "1" *-[#595959,plain]-> "recentContracts\n*" Contract                   
+ClientDashboardService      -[#595959,dashed]->  ClaimDao                   : "«create»"
+ClientDashboardService     "1" *-[#595959,plain]-> "claimDao\n1" ClaimDao                   
+ClientDashboardService      -[#595959,dashed]->  ClientDashboard            : "«create»"
+ClientDashboardService     "1" *-[#595959,plain]-> "contractDao\n1" ContractDao                
+ClientDashboardService      -[#595959,dashed]->  ContractDao                : "«create»"
+ClientDashboardService      -[#595959,dashed]->  HibernateTransactionRunner : "«create»"
+ClientDashboardService     "1" *-[#595959,plain]-> "paymentDao\n1" PaymentDao                 
+ClientDashboardService      -[#595959,dashed]->  PaymentDao                 : "«create»"
+ClientDashboardService     "1" *-[#595959,plain]-> "tx\n1" TransactionRunner          
+ClientDashboardServlet      -[#000082,plain]-^  BaseServlet                
+ClientDashboardServlet      -[#595959,dashed]->  ClientDashboardService     : "«create»"
+ClientDashboardServlet     "1" *-[#595959,plain]-> "service\n1" ClientDashboardService     
+ClientDetail               "1" *-[#595959,plain]-> "claims\n*" Claim                      
+ClientDetail               "1" *-[#595959,plain]-> "contracts\n*" Contract                   
+ClientDetail               "1" *-[#595959,plain]-> "client\n1" User                       
+ClientGuaranteesServlet     -[#000082,plain]-^  BaseServlet                
+ClientGuaranteesServlet    "1" *-[#595959,plain]-> "contractService\n1" ContractService            
+ClientGuaranteesServlet     -[#595959,dashed]->  ContractService            : "«create»"
+ClientHistoryServlet        -[#000082,plain]-^  BaseServlet                
+ClientHistoryServlet        -[#595959,dashed]->  HistoryService             : "«create»"
+ClientHistoryServlet       "1" *-[#595959,plain]-> "historyService\n1" HistoryService             
+ClientPaymentsServlet       -[#000082,plain]-^  BaseServlet                
+ClientPaymentsServlet      "1" *-[#595959,plain]-> "paymentService\n1" PaymentService             
+ClientPaymentsServlet       -[#595959,dashed]->  PaymentService             : "«create»"
+ClientService               -[#595959,dashed]->  ClaimDao                   : "«create»"
+ClientService              "1" *-[#595959,plain]-> "claimDao\n1" ClaimDao                   
+ClientService               -[#595959,dashed]->  ClientDetail               : "«create»"
+ClientService               -[#595959,dashed]->  ClientSummary              : "«create»"
+ClientService              "1" *-[#595959,plain]-> "contractDao\n1" ContractDao                
+ClientService               -[#595959,dashed]->  ContractDao                : "«create»"
+ClientService               -[#595959,dashed]->  HibernateTransactionRunner : "«create»"
+ClientService               -[#595959,dashed]->  NotFoundException          : "«create»"
+ClientService              "1" *-[#595959,plain]-> "tx\n1" TransactionRunner          
+ClientService              "1" *-[#595959,plain]-> "userDao\n1" UserDao                    
+ClientService               -[#595959,dashed]->  UserDao                    : "«create»"
+ClientSummary              "1" *-[#595959,plain]-> "client\n1" User                       
+Contract                   "1" *-[#595959,plain]-> "status\n1" ContractStatus             
+Contract                   "1" *-[#595959,plain]-> "guarantees\n*" Guarantee                  
+Contract                   "1" *-[#595959,plain]-> "insuranceType\n1" InsuranceType              
+Contract                   "1" *-[#595959,plain]-> "client\n1" User                       
+ContractActionServlet       -[#000082,plain]-^  BaseServlet                
+ContractActionServlet       -[#595959,dashed]->  ContractService            : "«create»"
+ContractActionServlet      "1" *-[#595959,plain]-> "contractService\n1" ContractService            
+ContractDao                 -[#000082,plain]-^  BaseDao                    
+ContractExpirationListener  -[#595959,dashed]->  ContractService            : "«create»"
+ContractExpirationListener  -[#595959,dashed]->  PaymentService             : "«create»"
+ContractFormServlet         -[#000082,plain]-^  BaseServlet                
+ContractFormServlet        "1" *-[#595959,plain]-> "contractService\n1" ContractService            
+ContractFormServlet         -[#595959,dashed]->  ContractService            : "«create»"
+ContractFormServlet         -[#595959,dashed]->  CreateContractRequest      : "«create»"
+ContractFormServlet        "1" *-[#595959,plain]-> "guaranteeService\n1" GuaranteeService           
+ContractFormServlet         -[#595959,dashed]->  GuaranteeService           : "«create»"
+ContractFormServlet         -[#595959,dashed]->  InsuranceTypeService       : "«create»"
+ContractFormServlet        "1" *-[#595959,plain]-> "insuranceTypeService\n1" InsuranceTypeService       
+ContractFormServlet        "1" *-[#595959,plain]-> "userService\n1" UserService                
+ContractFormServlet         -[#595959,dashed]->  UserService                : "«create»"
+ContractService             -[#595959,dashed]->  Contract                   : "«create»"
+ContractService             -[#595959,dashed]->  ContractDao                : "«create»"
+ContractService            "1" *-[#595959,plain]-> "contractDao\n1" ContractDao                
+ContractService             -[#595959,dashed]->  GuaranteeDao               : "«create»"
+ContractService            "1" *-[#595959,plain]-> "guaranteeDao\n1" GuaranteeDao               
+ContractService             -[#595959,dashed]->  HibernateTransactionRunner : "«create»"
+ContractService             -[#595959,dashed]->  InsuranceTypeDao           : "«create»"
+ContractService            "1" *-[#595959,plain]-> "insuranceTypeDao\n1" InsuranceTypeDao           
+ContractService             -[#595959,dashed]->  NotFoundException          : "«create»"
+ContractService             -[#595959,dashed]->  PaymentDao                 : "«create»"
+ContractService             -[#595959,dashed]->  PaymentSchedule            : "«create»"
+ContractService            "1" *-[#595959,plain]-> "schedule\n1" PaymentSchedule            
+ContractService            "1" *-[#595959,plain]-> "tx\n1" TransactionRunner          
+ContractService            "1" *-[#595959,plain]-> "userDao\n1" UserDao                    
+ContractService             -[#595959,dashed]->  UserDao                    : "«create»"
+ContractService             -[#595959,dashed]->  ValidationException        : "«create»"
+GeminiAiClient              -[#008200,dashed]-^  AiClient                   
+GeminiAiClient              -[#595959,dashed]->  NotConfiguredException     : "«create»"
+GuaranteeDao                -[#000082,plain]-^  BaseDao                    
+GuaranteeRow               "1" *-[#595959,plain]-> "guarantee\n1" Guarantee                  
+GuaranteeService            -[#595959,dashed]->  Guarantee                  : "«create»"
+GuaranteeService           "1" *-[#595959,plain]-> "guaranteeDao\n1" GuaranteeDao               
+GuaranteeService            -[#595959,dashed]->  GuaranteeDao               : "«create»"
+GuaranteeService            -[#595959,dashed]->  GuaranteeRow               : "«create»"
+GuaranteeService            -[#595959,dashed]->  HibernateTransactionRunner : "«create»"
+GuaranteeService            -[#595959,dashed]->  NotFoundException          : "«create»"
+GuaranteeService           "1" *-[#595959,plain]-> "tx\n1" TransactionRunner          
+GuaranteeService            -[#595959,dashed]->  ValidationException        : "«create»"
+HibernateTransactionRunner  -[#008200,dashed]-^  TransactionRunner          
+HistoryService              -[#595959,dashed]->  AiMessageDao               : "«create»"
+HistoryService             "1" *-[#595959,plain]-> "messageDao\n1" AiMessageDao               
+HistoryService              -[#595959,dashed]->  ChatLine                   : "«create»"
+HistoryService             "1" *-[#595959,plain]-> "claimDao\n1" ClaimDao                   
+HistoryService              -[#595959,dashed]->  ClaimDao                   : "«create»"
+HistoryService              -[#595959,dashed]->  ContractDao                : "«create»"
+HistoryService             "1" *-[#595959,plain]-> "contractDao\n1" ContractDao                
+HistoryService              -[#595959,dashed]->  HibernateTransactionRunner : "«create»"
+HistoryService              -[#595959,dashed]->  HistoryEntry               : "«create»"
+HistoryService             "1" *-[#595959,plain]-> "tx\n1" TransactionRunner          
+HomeServlet                 -[#000082,plain]-^  BaseServlet                
+InsuranceType              "1" *-[#595959,plain]-> "guarantees\n*" Guarantee                  
+InsuranceTypeDao            -[#000082,plain]-^  BaseDao                    
+InsuranceTypeRow           "1" *-[#595959,plain]-> "type\n1" InsuranceType              
+InsuranceTypeService        -[#595959,dashed]->  GuaranteeDao               : "«create»"
+InsuranceTypeService       "1" *-[#595959,plain]-> "guaranteeDao\n1" GuaranteeDao               
+InsuranceTypeService        -[#595959,dashed]->  HibernateTransactionRunner : "«create»"
+InsuranceTypeService        -[#595959,dashed]->  InsuranceType              : "«create»"
+InsuranceTypeService        -[#595959,dashed]->  InsuranceTypeDao           : "«create»"
+InsuranceTypeService       "1" *-[#595959,plain]-> "insuranceTypeDao\n1" InsuranceTypeDao           
+InsuranceTypeService        -[#595959,dashed]->  InsuranceTypeRow           : "«create»"
+InsuranceTypeService        -[#595959,dashed]->  NotFoundException          : "«create»"
+InsuranceTypeService       "1" *-[#595959,plain]-> "tx\n1" TransactionRunner          
+InsuranceTypeService        -[#595959,dashed]->  ValidationException        : "«create»"
+Kind                        +-[#820000,plain]-  AttachmentStorage          
+LoginServlet                -[#595959,dashed]->  AuthService                : "«create»"
+LoginServlet               "1" *-[#595959,plain]-> "authService\n1" AuthService                
+LoginServlet                -[#000082,plain]-^  BaseServlet                
+LogoutServlet               -[#000082,plain]-^  BaseServlet                
+NotConfiguredException      +-[#820000,plain]-  AiClient                   
+Opener                      +-[#820000,plain]-  UploadedFile               
+Overview                    +-[#820000,plain]-  AssistantService           
+Payment                    "1" *-[#595959,plain]-> "contract\n1" Contract                   
+Payment                    "1" *-[#595959,plain]-> "method\n1" PaymentMethod              
+Payment                    "1" *-[#595959,plain]-> "status\n1" PaymentStatus              
+Payment                    "1" *-[#595959,plain]-> "recordedBy\n1" User                       
+PaymentDao                  -[#000082,plain]-^  BaseDao                    
+PaymentSchedule             -[#595959,dashed]->  Payment                    : "«create»"
+PaymentSchedule            "1" *-[#595959,plain]-> "paymentDao\n1" PaymentDao                 
+PaymentService             "1" *-[#595959,plain]-> "contractService\n1" ContractService            
+PaymentService              -[#595959,dashed]->  ContractService            : "«create»"
+PaymentService              -[#595959,dashed]->  HibernateTransactionRunner : "«create»"
+PaymentService              -[#595959,dashed]->  NotFoundException          : "«create»"
+PaymentService              -[#595959,dashed]->  PaymentDao                 : "«create»"
+PaymentService             "1" *-[#595959,plain]-> "paymentDao\n1" PaymentDao                 
+PaymentService             "1" *-[#595959,plain]-> "tx\n1" TransactionRunner          
+PaymentService              -[#595959,dashed]->  UserDao                    : "«create»"
+PaymentService             "1" *-[#595959,plain]-> "userDao\n1" UserDao                    
+PaymentService              -[#595959,dashed]->  ValidationException        : "«create»"
+Policy                      -[#595959,dashed]->  ForbiddenException         : "«create»"
+Prepared                    +-[#820000,plain]-  AssistantService           
+ProfileServlet              -[#000082,plain]-^  BaseServlet                
+ProfileServlet              -[#595959,dashed]->  UpdateProfileRequest       : "«create»"
+ProfileServlet             "1" *-[#595959,plain]-> "userService\n1" UserService                
+ProfileServlet              -[#595959,dashed]->  UserService                : "«create»"
+RegisterServlet            "1" *-[#595959,plain]-> "authService\n1" AuthService                
+RegisterServlet             -[#595959,dashed]->  AuthService                : "«create»"
+RegisterServlet             -[#000082,plain]-^  BaseServlet                
+RegisterServlet             -[#595959,dashed]->  RegisterRequest            : "«create»"
+RoleDao                     -[#000082,plain]-^  BaseDao                    
+StatsService               "1" *-[#595959,plain]-> "claimDao\n1" ClaimDao                   
+StatsService                -[#595959,dashed]->  ClaimDao                   : "«create»"
+StatsService                -[#595959,dashed]->  ContractDao                : "«create»"
+StatsService               "1" *-[#595959,plain]-> "contractDao\n1" ContractDao                
+StatsService                -[#595959,dashed]->  HibernateTransactionRunner : "«create»"
+StatsService                -[#595959,dashed]->  StatsJdbcDao               : "«create»"
+StatsService               "1" *-[#595959,plain]-> "jdbcDao\n1" StatsJdbcDao               
+StatsService                -[#595959,dashed]->  StatsView                  : "«create»"
+StatsService               "1" *-[#595959,plain]-> "tx\n1" TransactionRunner          
+StatsService                -[#595959,dashed]->  UserDao                    : "«create»"
+StatsService               "1" *-[#595959,plain]-> "userDao\n1" UserDao                    
+StatsServlet                -[#000082,plain]-^  BaseServlet                
+StatsServlet                -[#595959,dashed]->  StatsService               : "«create»"
+StatsServlet               "1" *-[#595959,plain]-> "statsService\n1" StatsService               
+Turn                        +-[#820000,plain]-  AiClient                   
+User                       "1" *-[#595959,plain]-> "role\n1" Role                       
+UserDao                     -[#000082,plain]-^  BaseDao                    
+UserService                 -[#595959,dashed]->  ForbiddenException         : "«create»"
+UserService                 -[#595959,dashed]->  HibernateTransactionRunner : "«create»"
+UserService                 -[#595959,dashed]->  NotFoundException          : "«create»"
+UserService                 -[#595959,dashed]->  RoleDao                    : "«create»"
+UserService                "1" *-[#595959,plain]-> "roleDao\n1" RoleDao                    
+UserService                "1" *-[#595959,plain]-> "tx\n1" TransactionRunner          
+UserService                 -[#595959,dashed]->  UserDao                    : "«create»"
+UserService                "1" *-[#595959,plain]-> "userDao\n1" UserDao                    
+UserService                 -[#595959,dashed]->  ValidationException        : "«create»"
+ValueReader                 +-[#820000,plain]-  StatsJdbcDao               
+@enduml
