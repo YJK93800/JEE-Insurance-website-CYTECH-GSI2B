@@ -174,6 +174,7 @@ fieldset.shaded { background: var(--blue-paler); }
 .search-box { border: 1px solid var(--border); background: var(--blue-paler); padding: 6px 8px; }
 .table .actions.bracket, .bracket { display: flex; flex-wrap: wrap; gap: 2px 6px; justify-content: flex-start; align-items: center; }
 .bracket form { display: inline; margin: 0; }
+.table td.bracket { display: table-cell; } /* une cellule de tableau doit rester une cellule (sinon cases vides décalées) */
 .bracket .btn, .bracket .btn-link {
   display: inline; background: none; border: 0; border-radius: 0; padding: 0; min-height: 0;
   font: inherit; font-size: 12px; font-weight: normal; color: var(--link); text-decoration: underline; cursor: pointer;
