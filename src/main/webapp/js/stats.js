@@ -10,11 +10,11 @@
   var d;
   try { d = JSON.parse(el.textContent); } catch (e) { console.error("Données de statistiques invalides", e); return; }
 
-  var TEAL = "#0F6E6E", ORANGE = "#E8913A", GRID = "#EDF0F3", TEXT = "#5B6675";
+  var TEAL = "#2B5797", ORANGE = "#FFB400", GRID = "#D6DFEA", TEXT = "#555555"; // couleurs du style « portail 2003 »
   var STATUS_COLORS = { ACTIF: "#17603F", EN_ATTENTE: "#C9852B", SUSPENDU: "#6A4FC0", EXPIRE: "#8792A2", RESILIE: "#C23B3B" };
   var formatEuros = function (v) { return Number(v).toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }); };
 
-  Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+  Chart.defaults.font.family = "Verdana, Tahoma, sans-serif";
   Chart.defaults.color = TEXT;
   Chart.defaults.maintainAspectRatio = false;
   var axes = function (fmt) {
@@ -31,8 +31,8 @@
       data: {
         labels: d.months,
         datasets: [
-          { label: "Primes encaissées", data: d.premiums, backgroundColor: TEAL, borderRadius: 3, maxBarThickness: 18 },
-          { label: "Indemnisations", data: d.indemnities, backgroundColor: ORANGE, borderRadius: 3, maxBarThickness: 18 }
+          { label: "Primes encaissées", data: d.premiums, backgroundColor: TEAL, borderRadius: 0, maxBarThickness: 18 },
+          { label: "Indemnisations", data: d.indemnities, backgroundColor: ORANGE, borderRadius: 0, maxBarThickness: 18 }
         ]
       },
       options: {
@@ -46,7 +46,7 @@
   if (cCon) {
     new Chart(cCon, {
       type: "line",
-      data: { labels: d.months, datasets: [{ label: "Contrats qui commencent", data: d.contracts, borderColor: TEAL, backgroundColor: "rgba(15,110,110,0.08)", fill: true, tension: 0.3, pointRadius: 3 }] },
+      data: { labels: d.months, datasets: [{ label: "Contrats qui commencent", data: d.contracts, borderColor: TEAL, backgroundColor: "rgba(43,87,151,0.10)", fill: true, tension: 0.3, pointRadius: 3 }] },
       options: { scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: GRID }, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
     });
   }

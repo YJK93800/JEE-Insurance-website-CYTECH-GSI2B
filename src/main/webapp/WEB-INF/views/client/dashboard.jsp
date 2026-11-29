@@ -7,7 +7,8 @@
        totalPremiums        BigDecimal      somme des primes mensuelles des contrats actifs
        openClaimCount       int             lastClaim   Claim (peut être null, avec contract.insuranceType chargé)
        nextPayment          Payment         (peut être null, avec contract.insuranceType chargé)
-       recentPayments       List<Payment>   (les 5 plus récents) --%>
+       recentPayments       List<Payment>   (les 5 plus récents)
+     Mise en page « portail 2003 » : une seule colonne, chaque bloc a un titre en bandeau bleu (.block-title). --%>
 <c:set var="title" value="Tableau de bord" />
 <!DOCTYPE html>
 <html lang="fr">
@@ -18,16 +19,15 @@
 
   <main class="main">
     <div class="container">
-      <header class="page-head">
-        <div class="stack-sm">
-          <span class="eyebrow">Espace client</span>
-          <h1>Bonjour <c:out value="${sessionScope.currentUser.firstName}" /></h1>
-        </div>
-        <div class="inline">
-          <a class="btn" href="${ctx}/client/assistant">Poser une question</a>
-          <a class="btn btn-primary" href="${ctx}/client/claims?new=1">+ Déclarer un sinistre</a>
-        </div>
+      <header class="stack-sm">
+        <h1>Bonjour <c:out value="${sessionScope.currentUser.firstName}" /></h1>
+        <span class="small muted">Espace client</span>
       </header>
+
+      <div class="inline">
+        <a class="btn btn-primary" href="${ctx}/client/claims?new=1">» Déclarer un sinistre</a>
+        <a class="btn" href="${ctx}/client/assistant">Poser une question</a>
+      </div>
 
       <%@ include file="/WEB-INF/views/common/flash.jspf" %>
 
@@ -35,84 +35,79 @@
         <div class="alert alert-warn" role="status">
           <span><strong>Échéance le <ui:date value="${dashboard.nextPayment.dueDate}" /></strong>
             · <c:out value="${dashboard.nextPayment.contract.insuranceType.name}" /> <c:out value="${dashboard.nextPayment.contract.number}" />
-            · <ui:amount value="${dashboard.nextPayment.amount}" /></span>
-          <a href="${ctx}/client/payments?filter=due">Voir l'échéancier</a>
+            · <ui:amount value="${dashboard.nextPayment.amount}" />
+            — <a href="${ctx}/client/payments?filter=due">Voir l'échéancier</a></span>
         </div>
       </c:if>
 
-      <section class="grid-3" aria-label="Résumé">
-        <div class="kpi">
-          <span class="kpi-label">Contrats actifs</span>
-          <span class="kpi-value">${dashboard.activeContractCount} <small>/ ${dashboard.contractCount}</small></span>
-          <span class="kpi-sub">${dashboard.pendingContractCount} contrat(s) en attente de validation</span>
-        </div>
-        <div class="kpi">
-          <span class="kpi-label">Sinistres en cours</span>
-          <span class="kpi-value">${dashboard.openClaimCount}</span>
-          <span class="kpi-sub">
-            <c:choose>
-              <c:when test="${not empty dashboard.lastClaim}"><c:out value="${dashboard.lastClaim.number}" /> · <ui:status value="${dashboard.lastClaim.status}" /></c:when>
-              <c:otherwise>Aucun sinistre déclaré</c:otherwise>
-            </c:choose>
-          </span>
-        </div>
-        <div class="kpi">
-          <span class="kpi-label">Total des primes / mois</span>
-          <span class="kpi-value"><ui:amount value="${dashboard.totalPremiums}" /></span>
-          <span class="kpi-sub">Contrats actifs uniquement</span>
+      <section class="block" aria-labelledby="h-resume">
+        <h2 id="h-resume" class="block-title">Résumé</h2>
+        <div class="table-wrap">
+          <table class="table kpi-table">
+            <thead><tr><th>Contrats actifs</th><th>Sinistres en cours</th><th>Total des primes / mois</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><b class="big">${dashboard.activeContractCount}</b> / ${dashboard.contractCount}<br>
+                  <span class="xsmall muted">${dashboard.pendingContractCount} contrat(s) en attente de validation</span></td>
+                <td><b class="big">${dashboard.openClaimCount}</b><br>
+                  <span class="xsmall">
+                    <c:choose>
+                      <c:when test="${not empty dashboard.lastClaim}"><c:out value="${dashboard.lastClaim.number}" /> · <ui:status value="${dashboard.lastClaim.status}" /></c:when>
+                      <c:otherwise><span class="muted">Aucun sinistre déclaré</span></c:otherwise>
+                    </c:choose>
+                  </span></td>
+                <td><b class="big"><ui:amount value="${dashboard.totalPremiums}" /></b><br>
+                  <span class="xsmall muted">Contrats actifs uniquement</span></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
-      <div class="row">
-        <section class="card col-main" aria-labelledby="h-contrats">
-          <div class="card-head">
-            <h2 id="h-contrats">Mes contrats</h2>
-            <a href="${ctx}/client/contracts">Tout voir</a>
-          </div>
-          <c:forEach items="${dashboard.recentContracts}" var="ct">
-            <article class="item">
-              <div class="between">
-                <div class="stack-sm">
-                  <a class="item-title" href="${ctx}/client/contracts?id=${ct.id}"><c:out value="${ct.insuranceType.name}" /></a>
-                  <span class="small muted"><c:out value="${ct.number}" /> · <ui:date value="${ct.startDate}" /> → <ui:date value="${ct.endDate}" /></span>
-                </div>
-                <div class="inline">
-                  <span class="amount"><ui:amount value="${ct.premium}" /> <small>/mois</small></span>
-                  <ui:status value="${ct.status}" />
-                </div>
-              </div>
-              <div class="inline">
-                <c:forEach items="${ct.guarantees}" var="g"><span class="chip"><c:out value="${g.name}" /></span></c:forEach>
-              </div>
-            </article>
-          </c:forEach>
-          <c:if test="${empty dashboard.recentContracts}">
+      <section class="block" aria-labelledby="h-contrats">
+        <h2 id="h-contrats" class="block-title">Mes contrats</h2>
+        <c:choose>
+          <c:when test="${empty dashboard.recentContracts}">
             <p class="empty">Vous n'avez pas encore de contrat. Votre agent pourra vous en proposer un.</p>
-          </c:if>
+          </c:when>
+          <c:otherwise>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Type</th><th>N° contrat</th><th>Période</th><th>Garanties</th><th class="right">Prime/mois</th><th>Statut</th></tr></thead>
+                <tbody>
+                  <c:forEach items="${dashboard.recentContracts}" var="ct">
+                    <tr>
+                      <td><a href="${ctx}/client/contracts?id=${ct.id}"><c:out value="${ct.insuranceType.name}" /></a></td>
+                      <td><c:out value="${ct.number}" /></td>
+                      <td><ui:date value="${ct.startDate}" /> → <ui:date value="${ct.endDate}" /></td>
+                      <td><c:forEach items="${ct.guarantees}" var="g" varStatus="gi"><c:out value="${g.name}" />${gi.last ? '' : ', '}</c:forEach></td>
+                      <td class="right"><ui:amount value="${ct.premium}" /></td>
+                      <td><ui:status value="${ct.status}" /></td>
+                    </tr>
+                  </c:forEach>
+                </tbody>
+              </table>
+            </div>
+          </c:otherwise>
+        </c:choose>
+        <div class="more"><a href="${ctx}/client/contracts">» Tous mes contrats</a></div>
+      </section>
+
+      <c:if test="${not empty dashboard.lastClaim}">
+        <section class="block" aria-labelledby="h-suivi">
+          <h2 id="h-suivi" class="block-title">Suivi de mon sinistre</h2>
+          <p class="small"><strong><c:out value="${dashboard.lastClaim.number}" /></strong> — <ui:claimType value="${dashboard.lastClaim.type}" /> — <c:out value="${dashboard.lastClaim.contract.insuranceType.name}" /></p>
+          <c:set var="claim" value="${dashboard.lastClaim}" />
+          <%@ include file="/WEB-INF/views/common/claim-timeline.jspf" %>
+          <div class="more"><a href="${ctx}/client/claims?id=${dashboard.lastClaim.id}">» Voir le détail et les échanges</a></div>
         </section>
+      </c:if>
 
-        <div class="col-side">
-          <c:if test="${not empty dashboard.lastClaim}">
-            <section class="card" aria-labelledby="h-suivi">
-              <div class="stack-sm">
-                <h2 id="h-suivi">Suivi de mon sinistre</h2>
-                <span class="small muted"><c:out value="${dashboard.lastClaim.number}" /> · <ui:claimType value="${dashboard.lastClaim.type}" /> · <c:out value="${dashboard.lastClaim.contract.insuranceType.name}" /></span>
-              </div>
-              <c:set var="claim" value="${dashboard.lastClaim}" />
-              <%@ include file="/WEB-INF/views/common/claim-timeline.jspf" %>
-              <a class="strong small" href="${ctx}/client/claims?id=${dashboard.lastClaim.id}">Voir le détail et les échanges</a>
-            </section>
-          </c:if>
-        </div>
-      </div>
-
-      <section class="card" aria-labelledby="h-paiements">
-        <div class="card-head">
-          <h2 id="h-paiements">Derniers paiements</h2>
-          <a href="${ctx}/client/payments">Historique complet</a>
-        </div>
+      <section class="block" aria-labelledby="h-paiements">
+        <h2 id="h-paiements" class="block-title">Derniers paiements</h2>
         <c:set var="paymentList" value="${dashboard.recentPayments}" />
         <%@ include file="/WEB-INF/views/client/payments-table.jspf" %>
+        <div class="more"><a href="${ctx}/client/payments">» Historique complet</a></div>
       </section>
     </div>
   </main>
