@@ -51,7 +51,7 @@ p { margin: 0; }
   grid-template-areas: "top top" "nav nav" "left main" "foot foot";
 }
 .app::after {
-  grid-area: foot; content: "© 2026 AssurCY2000 — Mentions légales | Plan du site | Contact\A Site optimisé pour une résolution de 1024×768";
+  grid-area: foot; content: "© 2026 AssurCY2000 — Mentions légales | Plan du site | Contact";
   white-space: pre-line; text-align: center; font-size: 10px; color: #333333; line-height: 1.6;
   background: var(--blue-pale); border-top: 1px solid var(--border); padding: 6px 8px;
 }

@@ -51,7 +51,7 @@
     </main>
   </div>
 
-  <footer class="auth-foot">© 2026 AssurCY2000 — Mentions légales | Plan du site | Contact<br>Site optimisé pour une résolution de 1024×768</footer>
+  <footer class="auth-foot">© 2026 AssurCY2000 — Mentions légales | Plan du site | Contact</footer>
 </div>
 <script src="${ctx}/js/app.js"></script>
 </body>
