@@ -11,7 +11,11 @@
   <header class="topbar">
     <div class="brand">
       <div class="stack-sm">
-        <span class="brand-name">AssurCY<em>2000</em></span>
+        <span class="brand-line">
+          <span class="brand-name">AssurCY<em>2000</em></span>
+          <c:if test="${u.isAgent()}"><span class="role-tag">AGENT</span></c:if>
+          <c:if test="${u.isAdmin()}"><span class="role-tag admin">ADMIN</span></c:if>
+        </span>
         <span class="brand-sub">
           <c:choose>
             <c:when test="${u.isAgent()}">Espace agent</c:when>
@@ -20,8 +24,6 @@
           </c:choose> — Votre assurance en ligne, 24h/24
         </span>
       </div>
-      <c:if test="${u.isAgent()}"><span class="role-tag">AGENT</span></c:if>
-      <c:if test="${u.isAdmin()}"><span class="role-tag admin">ADMIN</span></c:if>
     </div>
 
     <div class="user-box">

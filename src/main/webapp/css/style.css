@@ -84,7 +84,8 @@ p { margin: 0; }
 .brand-name { font-family: var(--font-logo); font-style: italic; font-weight: bold; font-size: 28px; letter-spacing: -0.5px; color: #FFFFFF; line-height: 1.1; }
 .brand-name em { color: var(--accent); }
 .brand-sub { font-size: 11px; color: #C7D7EE; }
-.role-tag { font-size: 10px; font-weight: bold; padding: 1px 5px; border: 1px solid #FFE680; color: #FFE680; align-self: flex-start; margin-top: 4px; }
+.brand-line { display: flex; align-items: center; gap: 8px; }
+.role-tag { font-family: var(--font); font-style: normal; font-size: 10px; font-weight: bold; padding: 1px 5px; border: 1px solid #FFE680; color: #FFE680; }
 .role-tag.admin { border-color: #FFB3B3; color: #FFB3B3; }
 .user-box { display: flex; align-items: center; gap: 8px; font-size: 11px; text-align: right; }
 .avatar { display: none; } /* pas d'avatar dans le style « portail 2003 » */
@@ -282,7 +283,8 @@ legend { font-size: 12px; font-weight: bold; color: var(--title); padding: 0 4px
 .file-list li + li { border-top: 0; }
 .search { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: flex-end; } /* row : sinon .card impose column */
 .search .field { min-width: 160px; }
-.search .field:first-child { flex: 1; }
+.search .field:has(input[type="search"]) { flex: 1; }
+.search .field select { width: auto; min-width: 120px; }
 
 /* ---------- Tableaux ---------- */
 .table-wrap { overflow-x: auto; }
