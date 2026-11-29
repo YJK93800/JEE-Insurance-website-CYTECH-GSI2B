@@ -2,7 +2,7 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
 <%-- ClientClaimsServlet — GET /client/claims
      Attributs : claims List<Claim> du client connecté (number, claimDate, type, contract{number}, estimatedAmount, status)
-     Mise en page « portail 2003 » : tableau avec un lien [Suivre] par sinistre. --%>
+     Mise en page « portail 2003 » : tableau avec un lien [Voir le détail] par sinistre. --%>
 <c:set var="title" value="Mes sinistres" />
 <!DOCTYPE html>
 <html lang="fr">
@@ -36,7 +36,7 @@
                     <td><c:out value="${clm.contract.number}" /></td>
                     <td class="right strong"><ui:amount value="${clm.estimatedAmount}" /></td>
                     <td><ui:status value="${clm.status}" /></td>
-                    <td class="links"><a href="${ctx}/client/claims?id=${clm.id}">[Suivre]</a></td>
+                    <td class="links"><a href="${ctx}/client/claims?id=${clm.id}">[Voir le détail]</a></td>
                   </tr>
                 </c:forEach>
               </tbody>

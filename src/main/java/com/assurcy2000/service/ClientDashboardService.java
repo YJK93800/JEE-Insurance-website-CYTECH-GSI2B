@@ -102,9 +102,13 @@ public class ClientDashboardService {
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
             int open = (int) claims.stream().filter(c -> c.getStatus().isOpen()).count();
+            // Sinistre suivi sur le tableau de bord : le plus récemment déclaré parmi ceux encore en cours ;
+            // s'il n'y en a aucun, le plus récent tout court (pour afficher son issue).
+            Comparator<Claim> byDeclaration = Comparator.comparing(Claim::getDeclaredAt, Comparator.nullsFirst(Comparator.naturalOrder()));
             Claim lastClaim = claims.stream()
-                    .max(Comparator.comparing(Claim::getDeclaredAt, Comparator.nullsFirst(Comparator.naturalOrder())))
-                    .orElse(null);
+                    .filter(c -> c.getStatus().isOpen())
+                    .max(byDeclaration)
+                    .orElseGet(() -> claims.stream().max(byDeclaration).orElse(null));
 
             Payment next = payments.stream()
                     .filter(p -> p.getStatus().isUnpaid())
