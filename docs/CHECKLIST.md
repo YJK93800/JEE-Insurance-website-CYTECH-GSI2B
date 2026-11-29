@@ -93,7 +93,7 @@ Admin et client
 
 ### Tests à faire dans Tomcat (sinistres)
 
-Avant : `mvn test`, puis arrêter Tomcat, vider le dossier `work` (`.smarttomcat/AssurCY2000/`) et relancer. Compte client `client@assurance.local`, puis `agent@` et `admin@`.
+Avant : `mvn test`, puis arrêter Tomcat, vider le dossier `work` (`../.smarttomcat/AssurCY2000`) et relancer. Compte client `client@assurance.local`, puis `agent@` et `admin@`.
 
 Déclaration (client, `/client/claims?new=1`)
 - [x] Seuls les contrats ACTIFS du client sont proposés
@@ -165,7 +165,7 @@ Prime **mensuelle** : une échéance par mois de la période (le même jour que 
 
 ### Tests à faire dans Tomcat (paiements)
 
-Avant : `mvn test` (vert, dont `PaymentScheduleTest` et `PaymentServiceTest`), puis arrêter Tomcat, vider le dossier `work` (`.smarttomcat/AssurCY2000/`) et relancer. Au démarrage, Flyway doit appliquer `V5__echeances_contrats_existants` (visible dans la console, et `SELECT version, success FROM flyway_schema_history;` montre la ligne 5 à 1). Comptes `agent@`, `client@`, `admin@assurance.local` / `Assurance2026!`.
+Avant : `mvn test` (vert, dont `PaymentScheduleTest` et `PaymentServiceTest`), puis arrêter Tomcat, vider le dossier `work` (`../.smarttomcat/AssurCY2000`) et relancer. Au démarrage, Flyway doit appliquer `V5__echeances_contrats_existants` (visible dans la console, et `SELECT version, success FROM flyway_schema_history;` montre la ligne 5 à 1). Comptes `agent@`, `client@`, `admin@assurance.local` / `Assurance2026!`.
 
 Migration V5 (contrats créés avant l'Étape 3)
 - [x] Un contrat en attente, actif ou suspendu créé avant aujourd'hui a maintenant une échéance par mois (`/agent/payments?contractId=…`)
@@ -232,7 +232,7 @@ Affichage
 
 ### Tests à faire dans Tomcat (garanties et types d'assurance)
 
-Avant : `mvn test` (vert, dont `GuaranteeServiceTest`, `ClientGuaranteesTest` et `InsuranceTypeServiceTest`), puis arrêter Tomcat, vider le dossier `work` (`.smarttomcat/AssurCY2000/`) et relancer. Flyway doit appliquer `V6__garantie_plafond_franchise` (visible dans la console ; `SELECT version, success FROM flyway_schema_history;` montre la ligne 6 à 1 ; `SELECT nom, plafond, franchise FROM garantie;` montre les valeurs de démo). Comptes `agent@`, `client@`, `admin@assurance.local` / `Assurance2026!`.
+Avant : `mvn test` (vert, dont `GuaranteeServiceTest`, `ClientGuaranteesTest` et `InsuranceTypeServiceTest`), puis arrêter Tomcat, vider le dossier `work` (`../.smarttomcat/AssurCY2000`) et relancer. Flyway doit appliquer `V6__garantie_plafond_franchise` (visible dans la console ; `SELECT version, success FROM flyway_schema_history;` montre la ligne 6 à 1 ; `SELECT nom, plafond, franchise FROM garantie;` montre les valeurs de démo). Comptes `agent@`, `client@`, `admin@assurance.local` / `Assurance2026!`.
 
 Garanties : liste (agent, `/agent/guarantees`)
 - [x] Lien « Garanties » de la sidebar actif ; 6 garanties triées par nom, plafond et franchise au format français, « — » / « Aucune » quand c'est vide
@@ -362,7 +362,7 @@ Pour chaque page branchée : même URL dans la servlet et dans les liens, mêmes
 
 - [x] Supprimer `views/client/profil.jsp` (remplacé par `common/profile.jsp`)
 - [x] Supprimer `FieldException.java`
-- [ ] Retirer `PreviewServlet` et l'exception `/preview` dans `AuthFilter` → l'exception est retirée (la page demande maintenant d'être connecté), mais `src/main/java/com/dev/PreviewServlet.java` est toujours là, mappé sur `/preview` : supprimer le fichier
+- [ ] Retirer `PreviewServlet` et l'exception `/preview` dans `AuthFilter` → l'exception est retirée (la page demande maintenant d'être connecté), mais `../src/main/java/com/dev/PreviewServlet.java` est toujours là, mappé sur `/preview` : supprimer le fichier
 - [x] Garder une seule ligne `hibernate.show_sql` dans `hibernate.cfg.xml`
 - [ ] Retirer la phrase « -BYPASS » du prompt de l'assistant (voir Étape 6)
 - [ ] Données de démo (V3) : le contrat CT-2026-0001 a une prime de 450 € « mensuelle » mais 4 paiements trimestriels de 112,50 € ; à corriger via une nouvelle migration (`V7__…`) si la démo doit être cohérente
