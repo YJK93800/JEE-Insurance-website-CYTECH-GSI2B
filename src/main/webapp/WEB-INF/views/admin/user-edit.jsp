@@ -15,29 +15,27 @@
   <main class="main">
     <div class="container">
       <header class="stack-sm">
-        <a class="back" href="${ctx}/admin/users">← Utilisateurs &amp; rôles</a>
+        <span class="small"><a href="${ctx}/admin/users">Utilisateurs &amp; rôles</a> » <strong>${title}</strong></span>
         <h1>${title}</h1>
-        <span class="muted"><c:out value="${target.email}" /> · <span class="badge">${target.role.name}</span></span>
+        <span class="small muted"><c:out value="${target.email}" /> — rôle <strong>${target.role.name}</strong></span>
       </header>
       <%@ include file="/WEB-INF/views/common/flash.jspf" %>
 
-      <form class="card form" method="post" action="${ctx}/admin/users/edit" novalidate data-validate>
+      <form class="form" method="post" action="${ctx}/admin/users/edit" novalidate data-validate>
         <%@ include file="/WEB-INF/views/common/csrf.jspf" %>
         <input type="hidden" name="id" value="${target.id}">
-
-        <c:if test="${not empty errors.user}"><p class="field-error"><c:out value="${errors.user}" /></p></c:if>
-
-        <div class="grid-2">
-          <ui:field name="firstName" label="Prénom *" required="true" extra="maxlength='80'"
+        <fieldset class="form-grid shaded">
+          <legend>Nom et prénom</legend>
+          <c:if test="${not empty errors.user}"><p class="field-error"><c:out value="${errors.user}" /></p></c:if>
+          <ui:field name="firstName" label="Prénom * :" required="true" extra="maxlength='80'"
                     value="${not empty param.firstName ? param.firstName : target.firstName}" />
-          <ui:field name="lastName" label="Nom *" required="true" extra="maxlength='80'"
+          <ui:field name="lastName" label="Nom * :" required="true" extra="maxlength='80'"
                     value="${not empty param.lastName ? param.lastName : target.lastName}" />
-        </div>
-
-        <div class="form-actions">
-          <a class="btn" href="${ctx}/admin/users">Annuler</a>
-          <button type="submit" class="btn btn-primary">Enregistrer</button>
-        </div>
+          <div class="form-actions">
+            <a class="btn" href="${ctx}/admin/users">Annuler</a>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+          </div>
+        </fieldset>
       </form>
     </div>
   </main>

@@ -142,6 +142,60 @@ p { margin: 0; }
 .kpi-table td { width: 33%; }
 .big { font-size: 16px; }
 
+.info-table { min-width: 0; }
+.info-table th { width: 170px; font-size: 12px; }
+.title-status { font-size: 12px; }
+.col-half { flex: 1 1 240px; min-width: 0; }
+.side-box-head.light { margin: 0; background: var(--blue-pale); color: var(--title); font-size: 12px; border-bottom: 1px solid var(--border); }
+.side-box-body { padding: 6px 8px; font-size: 12px; line-height: 1.8; }
+
+/* ---------- Pages client (contrats, paiements, sinistres, historique, assistant, profil) ---------- */
+.filters { display: flex; flex-wrap: wrap; align-items: center; font-size: 12px; }
+.filters > span { margin-right: 4px; }
+.filters a { padding: 0 6px; border-left: 1px solid var(--border); }
+.filters > span + a { border-left: 0; padding-left: 0; }
+.filters a.active { font-weight: bold; color: #000000; text-decoration: none; }
+.links a { white-space: nowrap; margin-right: 4px; }
+.block-title a { color: #FFE680; }
+.block-title-note { font-weight: normal; }
+.upload-box { border: 1px solid var(--border-soft); background: var(--blue-paler); padding: 6px 8px; margin-top: 6px; }
+.transcript { display: flex; flex-direction: column; gap: 6px; }
+.transcript .msg.user, .transcript .msg.bot { max-width: none; align-self: stretch; }
+.msg-date { display: block; font-size: 10px; color: var(--muted); }
+.note-box { background: var(--yellow-note); }
+fieldset.shaded { background: var(--blue-paler); }
+.form-grid .field { display: grid; grid-template-columns: 170px minmax(0, 1fr); column-gap: 8px; align-items: center; }
+.form-grid .field > .field-error, .form-grid .field > .field-help { grid-column: 2; }
+.form-grid .field input { max-width: 320px; }
+.form-grid .field input[disabled] { background: #EEEEEE; color: var(--muted); }
+
+/* ---------- Pages agent (recherche, actions entre crochets, commentaires, statistiques) ---------- */
+.search-box { border: 1px solid var(--border); background: var(--blue-paler); padding: 6px 8px; }
+.table .actions.bracket, .bracket { display: flex; flex-wrap: wrap; gap: 2px 6px; justify-content: flex-start; align-items: center; }
+.bracket form { display: inline; margin: 0; }
+.bracket .btn, .bracket .btn-link {
+  display: inline; background: none; border: 0; border-radius: 0; padding: 0; min-height: 0;
+  font: inherit; font-size: 12px; font-weight: normal; color: var(--link); text-decoration: underline; cursor: pointer;
+}
+.bracket .btn::before, .bracket .btn-link::before { content: "["; }
+.bracket .btn::after, .bracket .btn-link::after { content: "]"; }
+.bracket .btn:hover, .bracket .btn-link:hover { background: none; color: var(--link-hover); }
+.bracket .btn-link.danger { color: var(--danger); }
+.bracket .btn-link.is-disabled { color: var(--muted); text-decoration: none; cursor: not-allowed; }
+.actions-bar form { margin: 0; }
+.col-third { flex: 1 1 200px; min-width: 0; }
+.comment-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.comment { margin: 2px 0 0; padding: 6px 8px; background: var(--yellow-note); border: 1px solid #CCCC99; font-size: 12px; white-space: pre-line; }
+.kpi-table.kpi-4 td { width: 25%; }
+.chart-box.framed { border: 1px solid var(--border-soft); padding: 6px; }
+.bar-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.bar-table td { padding: 2px 6px 2px 0; }
+.bar-table td:first-child { width: 150px; }
+.bar-table td:last-child { width: 50px; }
+.bar-cell .bar-fill { height: 12px; border: 1px solid var(--blue); }
+.form-grid .field select { max-width: 360px; }
+.form-grid .field textarea { max-width: 480px; }
+
 /* ---------- Indicateurs ---------- */
 .kpi { border: 1px solid var(--border); background: #FFFFFF; display: flex; flex-direction: column; gap: 2px; padding: 0 0 6px; }
 .kpi-label { background: var(--blue-pale); color: var(--title); font-weight: bold; font-size: 11px; padding: 3px 7px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
@@ -153,17 +207,20 @@ p { margin: 0; }
 .amount { font-weight: bold; }
 .amount small { font-size: 10px; color: var(--muted); font-weight: normal; }
 
-/* ---------- Statuts (classe = nom de l'enum en minuscules) ---------- */
-.badge { display: inline-block; font-size: 10px; font-weight: bold; padding: 0 4px; border: 1px solid currentColor; white-space: nowrap; background: #FFFFFF; color: #333333; }
-.badge-actif, .badge-accepte, .badge-paye, .badge-effectue { color: var(--ok); background: #EEFFEE; }
-.badge-en_attente, .badge-a_venir { color: var(--warn); background: #FFF7D6; }
-.badge-en_analyse { color: var(--run); background: #FFF0E0; }
-.badge-declare { color: var(--info); background: #EEEEFF; }
-.badge-refuse, .badge-resilie, .badge-echoue, .badge-en_retard { color: var(--danger); background: #FFEEEE; }
-.badge-indemnise { color: var(--paid); background: #E6F4FA; }
-.badge-suspendu { color: #663399; background: #F4EEFA; }
-.badge-expire, .badge-annule { color: var(--muted); background: #F0F0F0; }
-.badge-ai { color: var(--danger); background: var(--yellow-note); }
+/* ---------- Statuts (classe = nom de l'enum en minuscules) ----------
+   Style « portail 2003 » : simple texte en gras et en couleur, sans cadre. */
+.badge { font-size: 11px; font-weight: bold; text-transform: uppercase; white-space: nowrap; color: #333333; }
+.badge-actif, .badge-accepte, .badge-paye, .badge-effectue { color: var(--ok); }
+.badge-en_attente, .badge-a_venir { color: var(--warn); }
+.badge-en_analyse { color: var(--run); }
+.badge-declare { color: var(--info); }
+.badge-refuse, .badge-resilie, .badge-echoue, .badge-en_retard { color: var(--danger); }
+.badge-indemnise { color: var(--paid); }
+.badge-suspendu { color: #663399; }
+.badge-expire, .badge-annule { color: var(--muted); }
+.badge-ai { color: var(--danger); }
+.timeline li.done .badge, .timeline li.current .badge { color: inherit; }
+.timeline li .badge::before { content: "("; } .timeline li .badge::after { content: ")"; }
 .chip { font-size: 10px; padding: 0 4px; border: 1px solid var(--border-soft); background: var(--blue-paler); }
 
 /* ---------- Messages ---------- */
@@ -362,6 +419,8 @@ legend { font-size: 12px; font-weight: bold; color: var(--title); padding: 0 4px
   .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
+  .form-grid .field { grid-template-columns: minmax(0, 1fr); }
+  .form-grid .field > .field-error, .form-grid .field > .field-help { grid-column: 1; }
   .grid-2, .grid-3, .steps { grid-template-columns: minmax(0, 1fr); }
   .msg { max-width: 95%; }
   .gp-row { flex-wrap: wrap; }

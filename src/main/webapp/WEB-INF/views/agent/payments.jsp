@@ -19,25 +19,25 @@
   <jsp:include page="/WEB-INF/views/common/sidebar.jsp"><jsp:param name="active" value="payments" /></jsp:include>
   <main class="main">
     <div class="container">
-      <header class="page-head">
-        <div class="stack-sm">
-          <c:if test="${not empty contractId}"><a class="back" href="${ctx}${canWrite ? '/agent/contracts' : '/admin/contracts'}?id=${contractId}">← Retour au contrat</a></c:if>
-          <span class="eyebrow">${canWrite ? 'Espace agent' : 'Administration'}</span>
-          <h1>Paiements<c:if test="${not empty contractId and not empty payments}"> · <c:out value="${payments[0].contract.number}" /></c:if></h1>
-        </div>
-        <form class="search" method="get" action="${ctx}${base}" role="search">
+      <header class="stack-sm">
+        <c:if test="${not empty contractId}"><span class="small"><a href="${ctx}${canWrite ? '/agent/contracts' : '/admin/contracts'}">Contrats</a> » <a href="${ctx}${canWrite ? '/agent/contracts' : '/admin/contracts'}?id=${contractId}">Contrat</a> » <strong>Paiements</strong></span></c:if>
+        <h1>Paiements<c:if test="${not empty contractId and not empty payments}"> · <c:out value="${payments[0].contract.number}" /></c:if></h1>
+        <span class="small muted">${canWrite ? 'Espace agent' : 'Administration'}</span>
+      </header>
+      <c:if test="${not canWrite}"><div class="alert alert-info"><span>Consultation seule : les modifications se font depuis l'espace agent.</span></div></c:if>
+        <form class="search search-box" method="get" action="${ctx}${base}" role="search">
           <input type="hidden" name="filter" value="${filter.param}">
           <c:if test="${not empty contractId}"><input type="hidden" name="contractId" value="${contractId}"></c:if>
-          <label class="field">N° de contrat ou client<input type="search" name="q" value="${fn:escapeXml(param.q)}"></label>
+          <label class="field">N° de contrat ou client :<input type="search" name="q" value="${fn:escapeXml(param.q)}"></label>
           <button class="btn" type="submit">Rechercher</button>
           <c:if test="${not empty param.q or not empty contractId}"><a class="btn" href="${ctx}${base}?filter=${filter.param}">Réinitialiser</a></c:if>
         </form>
-      </header>
       <%@ include file="/WEB-INF/views/common/flash.jspf" %>
 
       <%@ include file="/WEB-INF/views/common/payment-kpis.jspf" %>
 
-      <nav class="tabs" aria-label="Filtrer les paiements">
+      <nav class="filters" aria-label="Filtrer les paiements">
+        <span>Afficher :</span>
         <%-- Chaque onglet garde la recherche et le contrat en cours --%>
         <c:forEach items="${filters}" var="f">
           <c:url var="tabUrl" value="${base}"><c:param name="filter" value="${f.param}" />
@@ -47,28 +47,27 @@
         </c:forEach>
       </nav>
 
-      <div class="row">
-        <section class="card flush col-main" aria-label="Liste des paiements">
+      <section aria-label="Liste des paiements">
           <c:choose>
             <c:when test="${empty payments}"><p class="empty">Aucun paiement.</p></c:when>
             <c:otherwise>
               <div class="table-wrap">
                 <table class="table">
                   <thead><tr><th>Échéance</th><th>Client</th><th>Contrat</th><th class="right">Montant</th><th>Statut</th><th>Payé le</th><th>Mode</th>
-                    <c:if test="${canWrite}"><th class="right">Action</th></c:if></tr></thead>
+                    <c:if test="${canWrite}"><th>Action</th></c:if></tr></thead>
                   <tbody>
                     <c:forEach items="${payments}" var="p">
                       <c:set var="unpaid" value="${p.status.unpaid}" />
                       <tr class="${p.id == selectedPaymentId ? 'selected' : ''}">
                         <td class="strong"><ui:date value="${p.dueDate}" /></td>
                         <td><c:out value="${p.contract.client.firstName} ${p.contract.client.lastName}" /></td>
-                        <td class="muted"><a href="${ctx}${canWrite ? '/agent/contracts' : '/admin/contracts'}?id=${p.contract.id}"><c:out value="${p.contract.number}" /></a></td>
+                        <td><a href="${ctx}${canWrite ? '/agent/contracts' : '/admin/contracts'}?id=${p.contract.id}"><c:out value="${p.contract.number}" /></a></td>
                         <td class="right strong"><ui:amount value="${p.amount}" /></td>
                         <td><ui:status value="${p.status}" label="${p.status.label}" /></td>
                         <td><ui:date value="${p.paymentDate}" /></td>
-                        <td class="muted"><c:out value="${empty p.method ? '—' : p.method.label}" /></td>
+                        <td><c:out value="${empty p.method ? '—' : p.method.label}" /></td>
                         <c:if test="${canWrite}">
-                          <td class="right"><c:if test="${unpaid}">
+                          <td class="bracket"><c:if test="${unpaid}">
                             <c:url var="payUrl" value="/agent/payments"><c:param name="filter" value="${filter.param}" />
                               <c:if test="${not empty contractId}"><c:param name="contractId" value="${contractId}" /></c:if>
                               <c:if test="${not empty param.q}"><c:param name="q" value="${param.q}" /></c:if>
@@ -82,17 +81,18 @@
               </div>
             </c:otherwise>
           </c:choose>
-        </section>
+      </section>
 
         <c:if test="${canWrite}">
           <%-- L'URL garde l'onglet, la recherche et le contrat : en cas d'erreur, la liste réaffichée est la même --%>
           <c:url var="postUrl" value="/agent/payments"><c:param name="filter" value="${filter.param}" />
             <c:if test="${not empty contractId}"><c:param name="contractId" value="${contractId}" /></c:if>
             <c:if test="${not empty param.q}"><c:param name="q" value="${param.q}" /></c:if></c:url>
-          <form id="encaisser" class="card form col-side" method="post" action="${fn:escapeXml(postUrl)}" novalidate data-validate>
+          <form id="encaisser" class="form" method="post" action="${fn:escapeXml(postUrl)}" novalidate data-validate>
             <%@ include file="/WEB-INF/views/common/csrf.jspf" %>
-            <h2>Enregistrer un paiement</h2>
-            <label class="field ${not empty errors.paymentId ? 'has-error' : ''}">Échéance *
+            <fieldset class="form-grid shaded">
+            <legend>Enregistrer un paiement</legend>
+            <label class="field ${not empty errors.paymentId ? 'has-error' : ''}">Échéance * :
               <select name="paymentId" required>
                 <option value="">— Choisir —</option>
                 <c:forEach items="${payable}" var="p">
@@ -104,18 +104,18 @@
                 <c:otherwise><span class="field-help">Échéances non payées jusqu'au mois prochain. Pour une autre, utilisez « Encaisser » dans la liste.</span></c:otherwise>
               </c:choose>
             </label>
-            <ui:field name="paymentDate" label="Payé le *" type="date" required="true" value="${empty param.paymentDate ? today : param.paymentDate}" extra="max='${today}'" />
-            <label class="field ${not empty errors.paymentMethod ? 'has-error' : ''}">Mode de paiement *
+            <ui:field name="paymentDate" label="Payé le * :" type="date" required="true" value="${empty param.paymentDate ? today : param.paymentDate}" extra="max='${today}'" />
+            <label class="field ${not empty errors.paymentMethod ? 'has-error' : ''}">Mode de paiement * :
               <select name="paymentMethod" required>
                 <option value="">— Choisir —</option>
                 <c:forEach items="${paymentMethods}" var="m"><option value="${m}" ${param.paymentMethod == m.name() ? 'selected' : ''}><c:out value="${m.label}" /></option></c:forEach>
               </select>
               <c:if test="${not empty errors.paymentMethod}"><span class="field-error"><c:out value="${errors.paymentMethod}" /></span></c:if>
             </label>
-            <button type="submit" class="btn btn-primary btn-block">Enregistrer le paiement</button>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer le paiement</button></div>
+            </fieldset>
           </form>
         </c:if>
-      </div>
     </div>
   </main>
 </div>

@@ -5,7 +5,8 @@
      POST /agent/contracts/action (contractId, action = activate | suspend | renew) -> ContractActionServlet
      GET  /agent/contracts/terminate?id=12   -> page de résiliation (date + motif)
      Attributs : contracts List<Contract>  statuses ContractStatus[]  insuranceTypes List<InsuranceType>
-     Aussi utilisée par l'admin (/admin/contracts) en consultation seule. --%>
+     Aussi utilisée par l'admin (/admin/contracts) en consultation seule.
+     Mise en page « portail 2003 » : actions en liens entre crochets (.bracket). --%>
 <c:set var="title" value="Contrats" />
 <c:set var="isAgent" value="${sessionScope.currentUser.isAgent()}" />
 <c:set var="base" value="${isAgent ? '/agent/contracts' : '/admin/contracts'}" />
@@ -17,26 +18,25 @@
   <jsp:include page="/WEB-INF/views/common/sidebar.jsp"><jsp:param name="active" value="contracts" /></jsp:include>
   <main class="main">
     <div class="container">
-      <header class="page-head">
-        <div class="stack-sm">
-          <span class="eyebrow">${isAgent ? 'Espace agent' : 'Administration'}</span>
-          <h1>${isAgent ? 'Contrats' : 'Tous les contrats'}</h1>
-        </div>
-        <c:if test="${isAgent}"><a class="btn btn-primary" href="${ctx}/agent/contracts/edit">+ Nouveau contrat</a></c:if>
+      <header class="stack-sm">
+        <h1>${isAgent ? 'Contrats' : 'Tous les contrats'}</h1>
+        <span class="small muted">${isAgent ? 'Espace agent' : 'Administration'}</span>
       </header>
+      <c:if test="${isAgent}"><div class="inline"><a class="btn btn-primary" href="${ctx}/agent/contracts/edit">» Nouveau contrat</a></div></c:if>
+      <c:if test="${not isAgent}"><div class="alert alert-info"><span>Consultation seule : les modifications se font depuis l'espace agent.</span></div></c:if>
       <%@ include file="/WEB-INF/views/common/flash.jspf" %>
 
-      <form class="card search" method="get" action="${ctx}${base}" role="search">
-        <label class="field">N° de contrat ou client
-          <input type="search" name="q" value="${fn:escapeXml(param.q)}" placeholder="CTR-2026-…, nom du client">
+      <form class="search search-box" method="get" action="${ctx}${base}" role="search">
+        <label class="field">N° de contrat ou client :
+          <input type="search" name="q" value="${fn:escapeXml(param.q)}" placeholder="N° de contrat, nom du client">
         </label>
-        <label class="field">Statut
+        <label class="field">Statut :
           <select name="status">
             <option value="">Tous</option>
             <c:forEach items="${statuses}" var="st"><option value="${st}" ${param.status == st.name() ? 'selected' : ''}>${st.label}</option></c:forEach>
           </select>
         </label>
-        <label class="field">Type d'assurance
+        <label class="field">Type d'assurance :
           <select name="type">
             <option value="">Tous</option>
             <c:forEach items="${insuranceTypes}" var="it"><option value="${it.id}" ${param.type == fn:trim(it.id) ? 'selected' : ''}><c:out value="${it.name}" /></option></c:forEach>
@@ -46,24 +46,25 @@
         <a class="btn" href="${ctx}${base}">Réinitialiser</a>
       </form>
 
-      <section class="card flush" aria-label="Résultats">
+      <section aria-label="Résultats">
         <c:choose>
           <c:when test="${empty contracts}"><p class="empty">Aucun contrat ne correspond à la recherche.</p></c:when>
           <c:otherwise>
             <div class="table-wrap">
               <table class="table">
-                <thead><tr><th>N° contrat</th><th>Client</th><th>Type</th><th>Période</th><th class="right">Prime</th><th>Statut</th><th class="right">Actions</th></tr></thead>
+                <thead><tr><th>N° contrat</th><th>Client</th><th>Type</th><th>Période</th><th class="right">Prime</th><th>Statut</th><th>${isAgent ? 'Actions' : 'Agent'}</th></tr></thead>
                 <tbody>
                   <c:forEach items="${contracts}" var="ct">
                     <tr>
                       <td class="strong"><a href="${ctx}${base}?id=${ct.id}"><c:out value="${ct.number}" /></a></td>
                       <td><c:out value="${ct.client.firstName} ${ct.client.lastName}" /></td>
-                      <td class="muted"><c:out value="${ct.insuranceType.name}" /></td>
-                      <td class="muted small"><ui:date value="${ct.startDate}" /> → <ui:date value="${ct.endDate}" /></td>
+                      <td><c:out value="${ct.insuranceType.name}" /></td>
+                      <td><ui:date value="${ct.startDate}" /> → <ui:date value="${ct.endDate}" /></td>
                       <td class="right strong"><ui:amount value="${ct.premium}" /></td>
                       <td><ui:status value="${ct.status}" label="${ct.status.label}" /></td>
-                      <td>
-                        <div class="actions">
+                      <c:if test="${not isAgent}"><td><c:out value="${empty ct.agent ? '—' : ct.agent.firstName.concat(' ').concat(ct.agent.lastName)}" /></td></c:if>
+                      <c:if test="${isAgent}"><td>
+                        <div class="actions bracket">
                           <c:if test="${isAgent}">
                             <c:set var="s" value="${ct.status}" />
                             <%-- Un contrat résilié ou expiré n'est plus modifiable (règle de ContractService.update) --%>
@@ -85,7 +86,7 @@
                             </c:if>
                           </c:if>
                         </div>
-                      </td>
+                      </td></c:if>
                     </tr>
                   </c:forEach>
                 </tbody>

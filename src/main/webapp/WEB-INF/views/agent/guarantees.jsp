@@ -6,7 +6,8 @@
                                     action=delete (id) -> refusé si la garantie est utilisée par un contrat
      Attributs : guarantees List<GuaranteeRow>{id, name, description, coverageLimit, deductible, contractCount, deletable}
                  guarantee  Guarantee en cours de modification (absent en création)   errors Map<String,String>
-     L'association garantie <-> contrat se fait dans le formulaire de contrat. --%>
+     L'association garantie <-> contrat se fait dans le formulaire de contrat.
+     Mise en page « portail 2003 » : tableau, puis le formulaire en dessous. --%>
 <c:set var="title" value="Garanties" />
 <c:set var="g0" value="${guarantee}" />
 <c:set var="posted" value="${pageContext.request.method == 'POST'}" />
@@ -18,23 +19,22 @@
   <jsp:include page="/WEB-INF/views/common/sidebar.jsp"><jsp:param name="active" value="guarantees" /></jsp:include>
   <main class="main">
     <div class="container">
-      <header class="page-head"><div class="stack-sm"><span class="eyebrow">Espace agent</span><h1>Garanties</h1></div></header>
+      <header class="stack-sm"><h1>Garanties</h1><span class="small muted">Espace agent — l'association à un contrat se fait dans le formulaire de contrat</span></header>
       <%@ include file="/WEB-INF/views/common/flash.jspf" %>
 
-      <div class="row">
-        <section class="card flush col-main" aria-label="Liste des garanties">
+      <section aria-label="Liste des garanties">
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th>Garantie</th><th>Description</th><th class="right">Plafond</th><th class="right">Franchise</th><th class="right">Contrats</th><th class="right">Actions</th></tr></thead>
+              <thead><tr><th>Garantie</th><th>Description</th><th class="right">Plafond</th><th class="right">Franchise</th><th class="right">Contrats</th><th>Actions</th></tr></thead>
               <tbody>
                 <c:forEach items="${guarantees}" var="g">
                   <tr class="${g0.id == g.id ? 'selected' : ''}">
                     <td class="strong"><c:out value="${g.name}" /></td>
-                    <td class="muted small"><c:out value="${g.description}" /></td>
+                    <td><c:out value="${g.description}" /></td>
                     <td class="right"><c:choose><c:when test="${not empty g.coverageLimit}"><ui:amount value="${g.coverageLimit}" /></c:when><c:otherwise><span class="muted">—</span></c:otherwise></c:choose></td>
                     <td class="right"><c:choose><c:when test="${not empty g.deductible}"><ui:amount value="${g.deductible}" /></c:when><c:otherwise><span class="muted">Aucune</span></c:otherwise></c:choose></td>
                     <td class="right">${g.contractCount}</td>
-                    <td><div class="actions">
+                    <td><div class="actions bracket">
                       <a class="btn btn-sm" href="${ctx}/agent/guarantees?id=${g.id}">Modifier</a>
                       <c:choose>
                         <c:when test="${g.deletable}">
@@ -59,38 +59,40 @@
               </tbody>
             </table>
           </div>
-        </section>
+        <p class="xsmall muted">Une garantie utilisée par un contrat ne peut pas être supprimée.</p>
+      </section>
 
         <%-- Valeurs du formulaire : celles envoyées après une erreur, sinon celles de la garantie modifiée --%>
         <c:set var="vName" value="${posted ? param.name : g0.name}" />
         <c:set var="vDescription" value="${posted ? param.description : g0.description}" />
         <c:set var="vLimit" value="${posted ? param.coverageLimit : g0.coverageLimit}" />
         <c:set var="vDeductible" value="${posted ? param.deductible : g0.deductible}" />
-        <form class="card form col-side" method="post" action="${ctx}/agent/guarantees" novalidate data-validate>
+        <form class="form" method="post" action="${ctx}/agent/guarantees" novalidate data-validate>
           <%@ include file="/WEB-INF/views/common/csrf.jspf" %>
           <input type="hidden" name="action" value="save">
           <input type="hidden" name="id" value="${g0.id}">
-          <h2>${empty g0 ? 'Nouvelle garantie' : 'Modifier la garantie'}</h2>
+          <fieldset class="form-grid shaded">
+          <legend>${empty g0 ? 'Nouvelle garantie' : 'Modifier la garantie'}</legend>
           <c:if test="${not empty g0 and not posted}">
             <c:forEach items="${guarantees}" var="g"><c:if test="${g.id == g0.id and g.contractCount > 0}">
               <p class="small muted">Utilisée par ${g.contractCount} contrat(s) : les modifications s'appliquent aussi à ces contrats.</p>
             </c:if></c:forEach>
           </c:if>
-          <ui:field name="name" label="Nom *" required="true" value="${vName}" extra="maxlength='100' placeholder='Ex. : Bris de glace'" />
-          <label class="field ${not empty errors.description ? 'has-error' : ''}">Description
+          <ui:field name="name" label="Nom * :" required="true" value="${vName}" extra="maxlength='100' placeholder='Ex. : Bris de glace'" />
+          <label class="field ${not empty errors.description ? 'has-error' : ''}">Description :
             <textarea name="description" rows="3" maxlength="500"><c:out value="${vDescription}" /></textarea>
             <c:if test="${not empty errors.description}"><span class="field-error"><c:out value="${errors.description}" /></span></c:if>
           </label>
-          <div class="grid-2">
-            <ui:field name="coverageLimit" label="Plafond (€)" type="number" value="${vLimit}" help="Vide = pas de plafond" extra="min='0.01' step='0.01'" />
-            <ui:field name="deductible" label="Franchise (€)" type="number" value="${vDeductible}" help="Vide = pas de franchise" extra="min='0.01' step='0.01'" />
+          <div class="stack">
+            <ui:field name="coverageLimit" label="Plafond (€) :" type="number" value="${vLimit}" help="Vide = pas de plafond" extra="min='0.01' step='0.01'" />
+            <ui:field name="deductible" label="Franchise (€) :" type="number" value="${vDeductible}" help="Vide = pas de franchise" extra="min='0.01' step='0.01'" />
           </div>
-          <div class="inline">
-            <button type="submit" class="btn btn-primary">${empty g0 ? 'Créer' : 'Enregistrer'}</button>
+          <div class="form-actions">
             <c:if test="${not empty g0}"><a class="btn" href="${ctx}/agent/guarantees">Annuler</a></c:if>
+            <button type="submit" class="btn btn-primary">${empty g0 ? 'Créer' : 'Enregistrer'}</button>
           </div>
+          </fieldset>
         </form>
-      </div>
     </div>
   </main>
 </div>

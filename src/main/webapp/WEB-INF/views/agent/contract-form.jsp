@@ -11,7 +11,8 @@
                  guarantees      List<Guarantee> (actives)
                  defaultStartDate, defaultEndDate   LocalDate (création : aujourd'hui, +1 an)
                  errors          Map<String,String>
-     Le numéro (CTR-AAAA-NNNN) est décidé par le serveur. Le statut ne se modifie pas ici :
+     Le numéro (CTR-AAAA-NNNN) est décidé par le serveur.
+     Mise en page « portail 2003 » : libellé à gauche, champ à droite (.form-grid). Le statut ne se modifie pas ici :
      EN_ATTENTE à la création, puis actions de la liste (activer, suspendre, résilier, renouveler). --%>
 <c:set var="isCreation" value="${empty contract}" />
 <c:set var="title" value="${isCreation ? 'Nouveau contrat' : 'Modifier le contrat'}" />
@@ -27,21 +28,21 @@
   <main class="main">
     <div class="container">
       <header class="stack-sm">
-        <a class="back" href="${ctx}/agent/contracts">← Contrats</a>
-        <h1>${title}</h1>
-        <c:if test="${not isCreation}">
-          <span class="muted"><c:out value="${contract.number}" /> · <ui:status value="${contract.status}" label="${contract.status.label}" /></span>
-        </c:if>
+        <span class="small"><a href="${ctx}/agent/contracts">Contrats</a> » <strong>${title}</strong></span>
+        <h1>${title}<c:if test="${not isCreation}"> <c:out value="${contract.number}" /> <span class="title-status">[<ui:status value="${contract.status}" label="${contract.status.label}" />]</span></c:if></h1>
+        <span class="small muted">${isCreation ? 'Le numéro est attribué automatiquement. Le contrat est créé « en attente ».' : 'Le statut se change depuis la liste ou la fiche du contrat.'}</span>
       </header>
       <%@ include file="/WEB-INF/views/common/flash.jspf" %>
 
-      <form class="card form" method="post" action="${ctx}/agent/contracts/edit" novalidate data-validate>
+      <form class="form" method="post" action="${ctx}/agent/contracts/edit" novalidate data-validate>
         <%@ include file="/WEB-INF/views/common/csrf.jspf" %>
         <input type="hidden" name="id" value="${contract.id}">
+        <fieldset class="form-grid shaded">
+          <legend>Contrat</legend>
 
         <c:if test="${identityLocked}">
           <%-- Contrat déjà en cours : client et type affichés, envoyés tels quels (le service refuse tout changement) --%>
-          <div class="grid-2">
+          <div class="stack">
             <label class="field">Client
               <input type="text" value="${fn:escapeXml(contract.client.lastName)} ${fn:escapeXml(contract.client.firstName)} · ${fn:escapeXml(contract.client.email)}" disabled>
               <input type="hidden" name="clientId" value="${contract.client.id}">
@@ -60,7 +61,7 @@
         </c:if>
 
         <c:if test="${not identityLocked}">
-        <div class="grid-2">
+        <div class="stack">
           <label class="field ${not empty errors.clientId ? 'has-error' : ''}">Client *
             <select name="clientId" required>
               <option value="">— Choisir un client —</option>
@@ -83,7 +84,7 @@
         </div>
         </c:if>
 
-        <div class="grid-3">
+        <div class="stack">
           <ui:field name="startDate" label="Date de début *" type="date" required="true" value="${not empty param.startDate ? param.startDate : (isCreation ? defaultStartDate : contract.startDate)}" />
           <ui:field name="endDate" label="Date de fin *" type="date" required="true" value="${not empty param.endDate ? param.endDate : (isCreation ? defaultEndDate : contract.endDate)}" extra="data-after='startDate' data-auto-end" />
           <ui:field name="premium" label="Prime mensuelle (€) *" type="number" required="true" value="${not empty param.premium ? param.premium : contract.premium}"
@@ -92,6 +93,7 @@
 
         <%-- Erreur globale (ex. contrat résilié ou expiré, plus modifiable) --%>
         <c:if test="${not empty errors.status}"><p class="field-error"><c:out value="${errors.status}" /></p></c:if>
+        </fieldset>
 
         <%-- Sans JavaScript : toutes les garanties actives (le service refuse celles hors du type).
              Avec JavaScript (app.js, data-guarantee-picker) : seules les garanties du type choisi restent visibles,

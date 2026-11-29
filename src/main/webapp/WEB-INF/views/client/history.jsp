@@ -2,7 +2,8 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
 <%-- GET /client/history (servlet : ClientHistoryServlet)
      Attributs : conversation List<ChatLine>  (fromClient, content, sentAt) : les 100 derniers messages avec l'assistant, du plus ancien au plus récent
-                 requests     List<HistoryEntry> (date, type, reference, link, status) : sinistres et contrats, du plus récent au plus ancien --%>
+                 requests     List<HistoryEntry> (date, type, reference, link, status) : sinistres et contrats, du plus récent au plus ancien
+     Mise en page « portail 2003 » : demandes en tableau, puis la conversation en lignes « Vous : / Assistant : ». --%>
 <c:set var="title" value="Historique des demandes" />
 <!DOCTYPE html>
 <html lang="fr">
@@ -12,27 +13,13 @@
   <jsp:include page="/WEB-INF/views/common/sidebar.jsp"><jsp:param name="active" value="history" /></jsp:include>
   <main class="main">
     <div class="container">
-      <header class="page-head"><div class="stack-sm"><span class="eyebrow">Espace client</span><h1>Historique des demandes</h1></div></header>
-      <section class="card">
-        <h2>Conversations avec l'assistant</h2>
-        <c:choose>
-          <c:when test="${empty conversation}">
-            <p class="empty">Aucune conversation pour le moment. <a href="${ctx}/client/assistant">Poser une question à l'assistant</a></p>
-          </c:when>
-          <c:otherwise>
-            <div class="chat-body">
-              <c:forEach items="${conversation}" var="m">
-                <div class="msg ${m.fromClient ? 'user' : 'bot'}"><c:out value="${m.content}" /></div>
-                <div style="font-size:12px;color:var(--muted);align-self:${m.fromClient ? 'flex-end' : 'flex-start'}">
-                  <ui:date value="${m.sentAt}" /> à ${m.sentAt.hour}h${m.sentAt.minute lt 10 ? '0' : ''}${m.sentAt.minute}
-                </div>
-              </c:forEach>
-            </div>
-          </c:otherwise>
-        </c:choose>
-      </section>
-      <section class="card flush">
-        <h2 style="padding:20px 24px 0">Mes demandes</h2>
+      <header class="stack-sm">
+        <h1>Historique des demandes</h1>
+        <span class="small muted">Vos sinistres, vos contrats et vos échanges avec l'assistant</span>
+      </header>
+
+      <section class="block" aria-labelledby="h-req">
+        <h2 id="h-req" class="block-title">Mes demandes</h2>
         <c:choose>
           <c:when test="${empty requests}"><p class="empty">Aucune demande pour le moment.</p></c:when>
           <c:otherwise>
@@ -56,6 +43,23 @@
                 </tbody>
               </table>
             </div>
+          </c:otherwise>
+        </c:choose>
+      </section>
+
+      <section class="block" aria-labelledby="h-conv">
+        <h2 id="h-conv" class="block-title">Conversations avec l'assistant</h2>
+        <c:choose>
+          <c:when test="${empty conversation}">
+            <p class="empty">Aucune conversation pour le moment. <a href="${ctx}/client/assistant">Poser une question à l'assistant</a></p>
+          </c:when>
+          <c:otherwise>
+            <div class="transcript">
+              <c:forEach items="${conversation}" var="m">
+                <div class="msg ${m.fromClient ? 'user' : 'bot'}"><c:out value="${m.content}" /><span class="msg-date"><ui:date value="${m.sentAt}" /> à ${m.sentAt.hour lt 10 ? '0' : ''}${m.sentAt.hour}h${m.sentAt.minute lt 10 ? '0' : ''}${m.sentAt.minute}</span></div>
+              </c:forEach>
+            </div>
+            <div class="more"><a href="${ctx}/client/assistant">» Poser une nouvelle question</a></div>
           </c:otherwise>
         </c:choose>
       </section>
