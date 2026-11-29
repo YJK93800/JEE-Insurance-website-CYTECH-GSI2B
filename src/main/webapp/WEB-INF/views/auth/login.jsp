@@ -1,6 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
-<%-- GET /login -> cette vue. POST /login (email, motDePasse) -> LoginServlet.
+<%-- GET /login -> cette vue. POST /login (email, password) -> LoginServlet.
      En cas d'échec : request.setAttribute("globalError", "Email ou mot de passe incorrect.") puis forward ici. --%>
 <c:set var="title" value="Connexion" />
 <!DOCTYPE html>

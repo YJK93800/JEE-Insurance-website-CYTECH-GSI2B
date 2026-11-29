@@ -6,6 +6,45 @@
 (function () {
   "use strict";
 
+  /* ---------- Petites fonctions partagées ---------- */
+
+  function isoDate(d) {   // aaaa-mm-jj, le format des <input type="date">
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function today() { return isoDate(new Date()); }
+
+  function plain(s) {     // minuscules sans accents, pour la recherche
+    return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+
+  function checkbox(row) { return row.querySelector("input"); }
+
+  /** Lignes .gp-row d'une liste de garanties, avec leur nom normalisé dans data-search. */
+  function guaranteeRows(list) {
+    var rows = Array.prototype.slice.call(list.querySelectorAll(".gp-row"));
+    rows.forEach(function (r) { r.dataset.search = plain(r.querySelector(".gp-name").textContent); });
+    return rows;
+  }
+
+  /** Champ « Rechercher une garantie » (Entrée ne soumet pas le formulaire). */
+  function guaranteeSearch(cls, onInput) {
+    var search = el("input", cls);
+    search.type = "search";
+    search.placeholder = "Rechercher une garantie";
+    search.setAttribute("aria-label", "Rechercher une garantie");
+    search.addEventListener("input", onInput);
+    search.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+    return search;
+  }
+
   /* ---------- Validation des formulaires [data-validate] ---------- */
 
   function fieldOf(input) {
@@ -33,11 +72,6 @@
       field.classList.remove("has-error");
       input.removeAttribute("aria-invalid");
     }
-  }
-
-  function today() {
-    var d = new Date();
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
   function checkInput(input, form) {
@@ -70,7 +104,7 @@
     }
     if (input.minLength > 0 && v.length < input.minLength) return input.minLength + " caractères minimum.";
     if (input.pattern && !new RegExp("^(?:" + input.pattern + ")$").test(v)) return "Format invalide.";
-    if (input.name === "motDePasse" && input.minLength > 0 && !/\d/.test(v)) return "Le mot de passe doit contenir au moins un chiffre.";
+    if (input.name === "password" && input.minLength > 0 && !/\d/.test(v)) return "Le mot de passe doit contenir au moins un chiffre.";
     if (input.dataset.match) {
       var other = form.querySelector('[name="' + input.dataset.match + '"]');
       if (other && other.value !== input.value) return "Les mots de passe ne correspondent pas.";
@@ -156,11 +190,6 @@
       e.preventDefault();
       askConfirm(form);
     });
-  });
-
-  /* ---------- Liste déroulante qui soumet son formulaire ---------- */
-  document.querySelectorAll("select[data-autosubmit]").forEach(function (sel) {
-    sel.addEventListener("change", function () { sel.form.submit(); });
   });
 
   /* ---------- Compteur de caractères ---------- */
@@ -268,17 +297,9 @@
 
   function setupGuaranteePicker(picker) {
     var list = picker.querySelector("[data-gp-all]");
-    var rows = Array.prototype.slice.call(list.querySelectorAll(".gp-row"));
-    var plain = function (s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
-    var box = function (r) { return r.querySelector("input"); };
-    rows.forEach(function (r) { r.dataset.search = plain(r.querySelector(".gp-name").textContent); });
-
-    var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+    var rows = guaranteeRows(list);
     var toolbar = el("div", "gp-toolbar");
-    var search = el("input");
-    search.type = "search";
-    search.placeholder = "Rechercher une garantie";
-    search.setAttribute("aria-label", "Rechercher une garantie");
+    var search = guaranteeSearch(null, function () { refresh(); });
     var count = el("span", "gp-count");
     count.setAttribute("aria-live", "polite");
     toolbar.append(search, count);
@@ -289,7 +310,7 @@
     list.after(message);
 
     var updateCount = function () {
-      var n = rows.filter(function (r) { return box(r).checked; }).length;
+      var n = rows.filter(function (r) { return checkbox(r).checked; }).length;
       count.textContent = n + (n > 1 ? " sélectionnées" : " sélectionnée");
       count.classList.toggle("is-zero", n === 0);
     };
@@ -312,9 +333,7 @@
       message.hidden = visible > 0;
       updateCount();
     };
-    rows.forEach(function (r) { box(r).addEventListener("change", refresh); });
-    search.addEventListener("input", refresh);
-    search.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+    rows.forEach(function (r) { checkbox(r).addEventListener("change", refresh); });
 
     return {
       /**
@@ -328,8 +347,8 @@
         var n = 0;
         rows.forEach(function (r) {
           var ok = typeName !== null && available.indexOf(r.dataset.guarantee) !== -1;
-          var stale = !ok && keepStale && typeName !== null && box(r).checked;
-          if (!ok && !stale) box(r).checked = false;
+          var stale = !ok && keepStale && typeName !== null && checkbox(r).checked;
+          if (!ok && !stale) checkbox(r).checked = false;
           r.dataset.out = ok || stale ? "0" : "1";
           r.classList.toggle("is-stale", stale);
           var badge = r.querySelector(".gp-stale");
@@ -350,56 +369,42 @@
      « Tout cocher / Tout décocher » (sur les garanties affichées) et compteur « N sur M ». */
   document.querySelectorAll("[data-guarantee-select]").forEach(function (fs) {
     var list = fs.querySelector("[data-gs-list]");
-    var rows = Array.prototype.slice.call(list.querySelectorAll(".gp-row"));
+    var rows = guaranteeRows(list);
     if (!rows.length) { list.hidden = true; return; }
-    var plain = function (s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
-    var box = function (r) { return r.querySelector("input"); };
-    rows.forEach(function (r) { r.dataset.search = plain(r.querySelector(".gp-name").textContent); });
 
-    var toggle = document.createElement("button");
+    var toggle = el("button", "btn-link gs-toggle");
     toggle.type = "button";
-    toggle.className = "btn-link gs-toggle";
-    var search = document.createElement("input");
-    search.type = "search";
-    search.className = "gs-search";
-    search.placeholder = "Rechercher une garantie";
-    search.setAttribute("aria-label", "Rechercher une garantie");
-    var footer = document.createElement("div");
-    footer.className = "gs-footer";
-    var count = document.createElement("span");
-    count.className = "gs-count";
+    var search = guaranteeSearch("gs-search", function () {
+      var q = plain(search.value.trim());
+      rows.forEach(function (r) { r.hidden = !!q && r.dataset.search.indexOf(q) === -1; });
+      refresh();
+    });
+    var footer = el("div", "gs-footer");
+    var count = el("span", "gs-count");
     count.setAttribute("aria-live", "polite");
-    var empty = document.createElement("p");
-    empty.className = "gp-empty";
-    empty.textContent = "Aucune garantie ne correspond à cette recherche.";
+    var empty = el("p", "gp-empty", "Aucune garantie ne correspond à cette recherche.");
     footer.append(count, toggle);
     list.before(search);
     list.after(empty, footer);
 
     var visibleRows = function () { return rows.filter(function (r) { return !r.hidden; }); };
     var refresh = function () {
-      var n = rows.filter(function (r) { return box(r).checked; }).length;
+      var n = rows.filter(function (r) { return checkbox(r).checked; }).length;
       count.textContent = n + " sur " + rows.length + (n > 1 ? " sélectionnées" : " sélectionnée");
       var vis = visibleRows();
-      var allOn = vis.length > 0 && vis.every(function (r) { return box(r).checked; });
+      var allOn = vis.length > 0 && vis.every(function (r) { return checkbox(r).checked; });
       toggle.textContent = allOn ? "Tout décocher" : "Tout cocher";
       toggle.hidden = vis.length === 0;
       list.hidden = vis.length === 0;
       empty.hidden = vis.length > 0;
     };
-    search.addEventListener("input", function () {
-      var q = plain(search.value.trim());
-      rows.forEach(function (r) { r.hidden = !!q && r.dataset.search.indexOf(q) === -1; });
-      refresh();
-    });
-    search.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
     toggle.addEventListener("click", function () {
       var vis = visibleRows();
-      var check = !vis.every(function (r) { return box(r).checked; });
-      vis.forEach(function (r) { box(r).checked = check; });
+      var check = !vis.every(function (r) { return checkbox(r).checked; });
+      vis.forEach(function (r) { checkbox(r).checked = check; });
       refresh();
     });
-    rows.forEach(function (r) { box(r).addEventListener("change", refresh); });
+    rows.forEach(function (r) { checkbox(r).addEventListener("change", refresh); });
     refresh();
   });
 
@@ -438,17 +443,7 @@
       var d = new Date(startInput.value + "T00:00:00");
       d.setFullYear(d.getFullYear() + 1);
       d.setDate(d.getDate() - 1);
-      var p = function (n) { return (n < 10 ? "0" : "") + n; };
-      autoEnd.value = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+      autoEnd.value = isoDate(d);
     });
-  }
-
-  /* ---------- Décision sur un sinistre : indemnisation obligatoire si INDEMNISE ---------- */
-  var selStatus = document.querySelector("select[data-toggle-indemnity]");
-  if (selStatus) {
-    var amount = document.querySelector("input[data-indemnity]");
-    var update = function () { if (amount) amount.required = selStatus.value === "INDEMNISE"; };
-    selStatus.addEventListener("change", update);
-    update();
   }
 })();

@@ -1,7 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
 <%-- GET /register -> cette vue. POST /register -> RegisterServlet.
-     Paramètres : prenom, nom, email, telephone, adresse, dateNaissance (aaaa-mm-jj), motDePasse, confirmation.
+     Paramètres : firstName, lastName, email, phone, address, birthDate (aaaa-mm-jj), password, confirmation.
      Erreurs : Map<String,String> "errors" (clé = nom du champ). Les valeurs saisies sont réaffichées automatiquement. --%>
 <c:set var="title" value="Créer un compte" />
 <!DOCTYPE html>
