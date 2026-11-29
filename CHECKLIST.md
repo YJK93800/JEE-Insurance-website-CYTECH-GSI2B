@@ -11,10 +11,10 @@ Codé ; reste à tester dans Tomcat avec les comptes de démo (`client@`, `agent
 - [x] Modifier ses coordonnées : téléphone et adresse (`updateInfos`, `UpdateProfileRequest`)
 - [x] Changer son mot de passe (vérification de l'ancien dans `UserService`)
 - [x] Nom et prénom verrouillés sur `/profil` ; email et date de naissance modifiables
-- [ ] Tester l'inscription : champ vide, moins de 18 ans, email déjà pris, puis inscription valide
+- [X] Tester l'inscription : champ vide, moins de 18 ans, email déjà pris, puis inscription valide
 - [X] Tester la connexion avec les 3 comptes de démo
-- [ ] Tester `/profil` : modifier téléphone et adresse, puis changer le mot de passe (mauvais puis bon mot de passe actuel)
-- [ ] Lancer `mvn test` en local
+- [X] Tester `/profil` : modifier téléphone et adresse, puis changer le mot de passe (mauvais puis bon mot de passe actuel)
+- [X] Lancer `mvn test` en local
 
 ## Utilisateurs côté agent et admin (2.1)
 
@@ -96,54 +96,54 @@ Admin et client
 Avant : `mvn test`, puis arrêter Tomcat, vider le dossier `work` (`.smarttomcat/AssurCY2000/`) et relancer. Compte client `client@assurance.local`, puis `agent@` et `admin@`.
 
 Déclaration (client, `/client/claims?new=1`)
-- [ ] Seuls les contrats ACTIFS du client sont proposés
-- [ ] Erreurs affichées sous chaque champ : aucun contrat, date vide ou dans le futur, date avant le début du contrat, aucun type, description de moins de 10 caractères, montant négatif ou en lettres
-- [ ] Après une erreur, les champs remplis sont conservés et un message demande de rechoisir les fichiers
-- [ ] Déclaration valide sans fichier : message « Sinistre SIN-2026-… déclaré. », ouverture du suivi, statut DÉCLARÉ
-- [ ] Le numéro s'incrémente à chaque déclaration
+- [x] Seuls les contrats ACTIFS du client sont proposés
+- [x] Erreurs affichées sous chaque champ : aucun contrat, date vide ou dans le futur, date avant le début du contrat, aucun type, description de moins de 10 caractères, montant négatif ou en lettres
+- [x] Après une erreur, les champs remplis sont conservés et un message demande de rechoisir les fichiers
+- [x] Déclaration valide sans fichier : message « Sinistre SIN-2026-… déclaré. », ouverture du suivi, statut DÉCLARÉ
+- [x] Le numéro s'incrémente à chaque déclaration
 
 Pièces justificatives (client)
-- [ ] Déclarer avec 2 fichiers (un PDF et une photo) : ils apparaissent dans « Pièces justificatives » et le récapitulatif affiche « 2 »
-- [ ] Glisser-déposer dans la zone, puis « Retirer » un fichier avant l'envoi
-- [ ] Un fichier `.txt` renommé en `.pdf` est refusé (« n'est pas un PDF, un JPG ou un PNG »), rien n'est enregistré
-- [ ] Un fichier de plus de 5 Mo ou un 6e fichier est bloqué par le navigateur avant l'envoi
-- [ ] Depuis le suivi : ajouter des pièces jusqu'à 5 au total, puis le formulaire disparaît (« maximum de 5 pièces »)
-- [ ] Cliquer sur une pièce l'ouvre dans un nouvel onglet, avec le bon nom de fichier (essayer un nom avec accents et espaces)
-- [ ] Une fois le sinistre ACCEPTÉ, REFUSÉ ou INDEMNISÉ : plus de formulaire d'ajout
-- [ ] Les fichiers sont bien dans `~/assurcy2000-uploads/claims/<id>/` et toujours là après un redéploiement
+- [x] Déclarer avec 2 fichiers (un PDF et une photo) : ils apparaissent dans « Pièces justificatives » et le récapitulatif affiche « 2 »
+- [x] Glisser-déposer dans la zone, puis « Retirer » un fichier avant l'envoi
+- [x] Un fichier `.txt` renommé en `.pdf` est refusé (« n'est pas un PDF, un JPG ou un PNG »), rien n'est enregistré
+- [x] Un fichier de plus de 5 Mo ou un 6e fichier est bloqué par le navigateur avant l'envoi
+- [x] Depuis le suivi : ajouter des pièces jusqu'à 5 au total, puis le formulaire disparaît (« maximum de 5 pièces »)
+- [x] Cliquer sur une pièce l'ouvre dans un nouvel onglet, avec le bon nom de fichier (essayer un nom avec accents et espaces)
+- [x] Une fois le sinistre ACCEPTÉ, REFUSÉ ou INDEMNISÉ : plus de formulaire d'ajout
+- [x] Les fichiers sont bien dans `~/assurcy2000-uploads/claims/<id>/` et toujours là après un redéploiement
 
 Suivi (client, `/client/claims`)
-- [ ] La liste ne montre que ses propres sinistres
-- [ ] Le détail affiche la frise « Avancement », la carte « Historique » (Déclaration · date · heure · nom) et les pièces
-- [ ] Aucun commentaire de l'agent n'est visible côté client
-- [ ] `/client/claims?id=` d'un sinistre d'un autre client renvoie une 404
-- [ ] `/client/claims?attachment=` d'une pièce d'un autre client renvoie une 404
+- [x] La liste ne montre que ses propres sinistres
+- [x] Le détail affiche la frise « Avancement », la carte « Historique » (Déclaration · date · heure · nom) et les pièces
+- [x] Aucun commentaire de l'agent n'est visible côté client
+- [x] `/client/claims?id=` d'un sinistre d'un autre client renvoie une 404
+- [x] `/client/claims?attachment=` d'une pièce d'un autre client renvoie une 404
 
 Traitement (agent, `/agent/claims`)
-- [ ] La liste affiche toutes les déclarations ; le détail affiche contrat, client, description, pièces, historique
-- [ ] DÉCLARÉ → EN ANALYSE → ACCEPTÉ : chaque étape ajoute une ligne dans « Historique » avec le nom de l'agent
-- [ ] Un autre sinistre : EN ANALYSE → REFUSÉ ; plus aucune action possible ensuite
-- [ ] Indemniser un sinistre ACCEPTÉ : montant vide, négatif ou en lettres refusé ; montant valide → INDEMNISÉ, montant et date affichés côté agent et côté client
-- [ ] Commentaires : publier deux commentaires (dont un sur plusieurs lignes), en envoyer un vide → erreur, le texte tapé est conservé
-- [ ] Commenter un sinistre déjà REFUSÉ ou INDEMNISÉ fonctionne
+- [x] La liste affiche toutes les déclarations ; le détail affiche contrat, client, description, pièces, historique
+- [x] DÉCLARÉ → EN ANALYSE → ACCEPTÉ : chaque étape ajoute une ligne dans « Historique » avec le nom de l'agent
+- [x] Un autre sinistre : EN ANALYSE → REFUSÉ ; plus aucune action possible ensuite
+- [x] Indemniser un sinistre ACCEPTÉ : montant vide, négatif ou en lettres refusé ; montant valide → INDEMNISÉ, montant et date affichés côté agent et côté client
+- [x] Commentaires : publier deux commentaires (dont un sur plusieurs lignes), en envoyer un vide → erreur, le texte tapé est conservé
+- [x] Commenter un sinistre déjà REFUSÉ ou INDEMNISÉ fonctionne
 
 Admin (`admin@assurance.local`, `/admin/claims`)
-- [ ] Lien « Tous les sinistres » de la sidebar actif ; titre « Tous les sinistres », mention « Administration »
-- [ ] Liste de tous les sinistres (de tous les clients) ; recherche par numéro, client ou contrat ; onglets par statut avec compteurs
-- [ ] Le numéro ouvre le détail en restant sous `/admin/claims?id=` (lien « ← Tous les sinistres » qui revient à la liste admin)
-- [ ] Détail : contrat, client, description, historique, pièces ouvrables (`/admin/claims?attachment=`), commentaires des agents visibles
-- [ ] Aucun bouton de changement de statut, d'indemnisation ni formulaire de commentaire
-- [ ] Un POST forgé (changer le statut depuis l'inspecteur ou avec curl) → 403, rien ne change
-- [ ] `?id=999` et `?attachment=999` → 404 ; agent sur `/admin/claims` → 403 ; client → 403
+- [x] Lien « Tous les sinistres » de la sidebar actif ; titre « Tous les sinistres », mention « Administration »
+- [x] Liste de tous les sinistres (de tous les clients) ; recherche par numéro, client ou contrat ; onglets par statut avec compteurs
+- [x] Le numéro ouvre le détail en restant sous `/admin/claims?id=` (lien « ← Tous les sinistres » qui revient à la liste admin)
+- [x] Détail : contrat, client, description, historique, pièces ouvrables (`/admin/claims?attachment=`), commentaires des agents visibles
+- [x] Aucun bouton de changement de statut, d'indemnisation ni formulaire de commentaire
+- [x] Un POST forgé (changer le statut depuis l'inspecteur ou avec curl) → 403, rien ne change
+- [x] `?id=999` et `?attachment=999` → 404 ; agent sur `/admin/claims` → 403 ; client → 403
 
 Vérification des saisies par les servlets (après la correction du 28/11)
-- [ ] Déclaration avec tous les champs faux à la fois → toutes les erreurs affichées ensemble, code 400, rien d'enregistré
-- [ ] Date du sinistre vide → « La date du sinistre est obligatoire. » ; date avant le début du contrat → toujours refusée (vérifiée par le service)
-- [ ] Ajout de pièces depuis le suivi sans fichier → « Choisissez au moins un fichier. »
-- [ ] Agent : indemnisation à 0 ou au-dessus de 10 000 000 € → message sous le champ ; statut forgé (`status=PIRATE` avec l'inspecteur) → « Choisissez le nouveau statut. »
+- [x] Déclaration avec tous les champs faux à la fois → toutes les erreurs affichées ensemble, code 400, rien d'enregistré
+- [x] Date du sinistre vide → « La date du sinistre est obligatoire. » ; date avant le début du contrat → toujours refusée (vérifiée par le service)
+- [x] Ajout de pièces depuis le suivi sans fichier → « Choisissez au moins un fichier. »
+- [x] Agent : indemnisation à 0 ou au-dessus de 10 000 000 € → message sous le champ ; statut forgé (`status=PIRATE` avec l'inspecteur) → « Choisissez le nouveau statut. »
 
 Affichage
-- [ ] Accents corrects partout (frise, historique, commentaires, messages), y compris dans un nom de fichier joint
+- [x] Accents corrects partout (frise, historique, commentaires, messages), y compris dans un nom de fichier joint
 
 ## Étape 3 — Paiements (2.6)
 
