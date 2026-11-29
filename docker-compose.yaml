@@ -1,4 +1,25 @@
 services:
+  app:
+    build: .
+    image: assurcy2000:latest
+    container_name: assurance-tomcat
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/assurance?useSSL=false&serverTimezone=Europe/Paris&allowPublicKeyRetrieval=true
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      UPLOADS_DIR: /uploads
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      TZ: Europe/Paris
+    ports:
+      - "8080:8080"
+    volumes:
+      - uploads-data:/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+
   mysql:
     image: mysql:8.0
     command: --log-bin-trust-function-creators=1
@@ -32,3 +53,4 @@ services:
 
 volumes:
   mysql-data:
+  uploads-data:
