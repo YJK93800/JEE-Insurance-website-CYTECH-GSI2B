@@ -60,13 +60,21 @@ public class ContractDao extends BaseDao<Contract, Long> {
      * Plus grand numéro de contrat commençant par le préfixe, pour calculer le suivant.
      *
      * @param prefix début du numéro (ex. {@code "CTR-2026-"})
-     * @return le plus grand numéro, ou {@link Optional#empty()} s'il n'y en a pas encore
+     * @return le numéro au plus grand compteur, ou {@link Optional#empty()} s'il n'y en a pas encore
      */
     public Optional<String> findMaxNumberWithPrefix(String prefix) {
-        return query(s -> Optional.ofNullable(s.createQuery(
-                "select max(c.number) from Contract c where c.number like :p", String.class)
+        // Tri sur la valeur numérique du compteur, pas sur le texte : avec des largeurs différentes
+        // (ex. "CTR-2026-0002" des données de démo et "CTR-2026-000003"), max() sur le texte se trompe
+        // et renverrait toujours le même numéro suivant (doublon sur la colonne UNIQUE).
+        return query(s -> s.createQuery(
+                "select c.number from Contract c where c.number like :p"
+                        + " order by cast(substring(c.number, :start) as Integer) desc", String.class)
                 .setParameter("p", prefix + "%")
-                .getSingleResult()));
+                .setParameter("start", prefix.length() + 1)
+                .setMaxResults(1)
+                .getResultList()
+                .stream()
+                .findFirst());
     }
 
     /**
