@@ -1,0 +1,9 @@
+.git/
+.idea/
+e2e/
+target/
+*.iml
+.env
+config.properties
+src/main/resources/db.properties
+src/main/resources/config.properties
