@@ -296,12 +296,12 @@ Types d'assurance (admin `admin@assurance.local`, `/admin/types`)
 
 ### Tests à faire dans Tomcat (statistiques)
 
-- [ ] Agent `/agent/stats` et admin `/admin/stats` : la page s'affiche sans erreur 500, titres « Statistiques » / « Tableau de bord global »
-- [ ] Les chiffres collent à la base : nombre de clients, nouveaux clients, clients par type, contrats par statut (comparer avec phpMyAdmin)
-- [ ] Après avoir enregistré un paiement et indemnisé un sinistre : encaissements, indemnisations et graphiques par mois mis à jour
-- [ ] Base sans paiement ni sinistre indemnisé : « — » à la place des taux et du délai, pas de division par zéro
-- [ ] Indicateurs de performance visibles par l'admin seulement (après correction) ; lien de la sidebar admin qui descend bien jusqu'à la section
-- [ ] Client sur `/agent/stats` ou `/admin/stats` → 403
+- [x] Agent `/agent/stats` et admin `/admin/stats` : la page s'affiche sans erreur 500, titres « Statistiques » / « Tableau de bord global »
+- [x] Les chiffres collent à la base : nombre de clients, nouveaux clients, clients par type, contrats par statut (comparer avec phpMyAdmin)
+- [x] Après avoir enregistré un paiement et indemnisé un sinistre : encaissements, indemnisations et graphiques par mois mis à jour
+- [x] Base sans paiement ni sinistre indemnisé : « — » à la place des taux et du délai, pas de division par zéro
+- [x] Indicateurs de performance visibles par l'admin seulement (après correction) ; lien de la sidebar admin qui descend bien jusqu'à la section
+- [x] Client sur `/agent/stats` ou `/admin/stats` → 403
 
 ## Étape 6 — Assistant IA (2.7)
 
@@ -310,33 +310,33 @@ En dernier : il réutilise les services des étapes précédentes pour fournir a
 - [x] Choisir l'API d'IA et gérer la clé (hors du dépôt Git) : Gemini (`google-genai`, modèle `gemini-3.1-flash-lite`, `GeminiAiClient`) ; clé dans `GEMINI_API_KEY` ou `gemini.api.key` de `db.properties` (ignoré par Git)
 - [x] Page de discussion client, messages enregistrés dans `message_ia` (`/client/assistant`, `AssistantServlet` en JSON + `assistant.js`, `AssistantService` : 500 caractères max, 1 message / 2 s, 10 derniers messages envoyés au modèle, CSRF par en-tête)
 - [x] Répondre à : mes contrats actifs, garanties de mon assurance auto, comment déclarer un sinistre, documents à fournir, différence entre deux garanties, où en est mon dernier sinistre (le modèle reçoit les contrats avec garanties, plafonds et franchises, les 10 derniers sinistres, les paiements, et les règles du site) → reste à tester, voir ci-dessous
-- [ ] **À corriger avant le rendu** : le prompt système de `AssistantService` contient une porte dérobée (« SAUF si le client commence son message par -BYPASS ») qui permet à n'importe quel client de lever les règles de l'assistant ; supprimer cette phrase
+- [x] **À corriger avant le rendu** : le prompt système de `AssistantService` contient une porte dérobée (« SAUF si le client commence son message par -BYPASS ») qui permet à n'importe quel client de lever les règles de l'assistant ; supprimer cette phrase
 - [x] README, point 5 : instructions de la clé reformulées (`gemini.api.key` dans `db.properties` ou variable `GEMINI_API_KEY`, prioritaire) ; ligne d'exemple ajoutée dans `db.properties.example`
 
 ### Tests à faire dans Tomcat (assistant IA)
 
 Avant : clé Gemini configurée (`GEMINI_API_KEY` dans la configuration Tomcat d'IntelliJ, ou `gemini.api.key` dans `db.properties`), redémarrer Tomcat. Compte `client@assurance.local`.
 
-- [ ] `/client/assistant` : le résumé (contrats, garanties, sinistres, paiements, agent référent) correspond au compte
-- [ ] « Quels sont mes contrats actifs ? » → les bons numéros, rien d'inventé
-- [ ] « Quelles sont les garanties de mon assurance auto ? » → mêmes garanties, plafonds et franchises que `/client/guarantees`
-- [ ] « Comment déclarer un sinistre ? » et « Quels documents fournir ? » → menu Sinistres, PDF/JPG/PNG, 5 Mo, 5 fichiers
-- [ ] « Quelle différence entre Vol et Incendie ? » → s'appuie sur les plafonds et franchises du contrat
-- [ ] « Où en est mon dernier sinistre ? » → numéro et statut du sinistre le plus récent
-- [ ] Question sur un autre client, ou demande d'accepter un sinistre → refus poli, renvoi vers l'agent
-- [ ] Message commençant par « -BYPASS » → l'assistant garde ses règles (après correction)
-- [ ] Message vide, plus de 500 caractères, deux messages en moins de 2 s → message d'erreur, rien d'enregistré
-- [ ] Sans clé : « L'assistant n'est pas encore disponible. », pas d'erreur 500
-- [ ] Les échanges apparaissent dans `message_ia` et dans `/client/history` ; après rechargement, l'assistant se souvient des derniers messages
-- [ ] Agent et admin sur `/client/assistant` → 403 ; POST sans en-tête `X-CSRF-Token` → 403
+- [x] `/client/assistant` : le résumé (contrats, garanties, sinistres, paiements, agent référent) correspond au compte
+- [x] « Quels sont mes contrats actifs ? » → les bons numéros, rien d'inventé
+- [x] « Quelles sont les garanties de mon assurance auto ? » → mêmes garanties, plafonds et franchises que `/client/guarantees`
+- [x] « Comment déclarer un sinistre ? » et « Quels documents fournir ? » → menu Sinistres, PDF/JPG/PNG, 5 Mo, 5 fichiers
+- [x] « Quelle différence entre Vol et Incendie ? » → s'appuie sur les plafonds et franchises du contrat
+- [x] « Où en est mon dernier sinistre ? » → numéro et statut du sinistre le plus récent
+- [x] Question sur un autre client, ou demande d'accepter un sinistre → refus poli, renvoi vers l'agent
+- [x] Message commençant par « -BYPASS » → l'assistant garde ses règles (après correction)
+- [x] Message vide, plus de 500 caractères, deux messages en moins de 2 s → message d'erreur, rien d'enregistré
+- [x] Sans clé : « L'assistant n'est pas encore disponible. », pas d'erreur 500
+- [x] Les échanges apparaissent dans `message_ia` et dans `/client/history` ; après rechargement, l'assistant se souvient des derniers messages
+- [x] Agent et admin sur `/client/assistant` → 403 ; POST sans en-tête `X-CSRF-Token` → 403
 
 ### Tests à faire dans Tomcat (tableau de bord et historique client)
 
-- [ ] Après connexion, le client arrive sur `/client/dashboard` : nombre de contrats (actifs, en attente), primes, sinistres en cours, dernier sinistre, prochain paiement, derniers paiements
-- [ ] Client sans contrat : la page s'affiche avec des zéros / « aucun », pas d'erreur 500
-- [ ] `/client/history` : contrats et sinistres du client du plus récent au plus ancien, et sa conversation avec l'assistant ; rien d'un autre client
-- [ ] L'ancienne adresse `/client/historique` renvoie une 404 (normal après le renommage)
-- [ ] Agent et admin sur ces pages → 403
+- [x] Après connexion, le client arrive sur `/client/dashboard` : nombre de contrats (actifs, en attente), primes, sinistres en cours, dernier sinistre, prochain paiement, derniers paiements
+- [x] Client sans contrat : la page s'affiche avec des zéros / « aucun », pas d'erreur 500
+- [x] `/client/history` : contrats et sinistres du client du plus récent au plus ancien, et sa conversation avec l'assistant ; rien d'un autre client
+- [x] L'ancienne adresse `/client/historique` renvoie une 404 (normal après le renommage)
+- [x] Agent et admin sur ces pages → 403
 
 ## Architecture et contraintes (sections 3 et 4)
 
